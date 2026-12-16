@@ -1,0 +1,9 @@
+name: VeyndralAbilities
+version: 1.0.0
+main: me.veyndral.abilities.VeyndralAbilities
+api-version: '1.21'
+author: Veyndral
+commands:
+  relic:
+    description: View your assigned relic and luck
+    usage: /relic
