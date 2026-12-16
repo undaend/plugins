@@ -53,6 +53,20 @@ public final class AbilityManager implements Listener {
         }.runTaskTimer(plugin, 20L, 20L);
     }
 
+    @EventHandler
+    public void onRelicJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        // Refresh old relic items after updates so stale tooltips regain their
+        // passive, ability descriptions, level, and kill progress.
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            int level = player.getPersistentDataContainer().getOrDefault(
+                levelKey, PersistentDataType.INTEGER, 1);
+            int progress = player.getPersistentDataContainer().getOrDefault(
+                killProgressKey, PersistentDataType.INTEGER, 0);
+            updateRelicLore(player, level, progress);
+        }, 1L);
+    }
+
     private String getRelic(Player player) {
         return player.getPersistentDataContainer().get(relicKey, PersistentDataType.STRING);
     }
