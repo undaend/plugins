@@ -74,7 +74,7 @@ public final class AbilityManager implements Listener {
     @EventHandler
     public void onUse(PlayerInteractEvent event) {
         if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
-        if (event.getHand() != EquipmentSlot.HAND) return;
+        if (event.getHand() == null) return;
         ItemStack item = event.getItem();
         if (!isRelicItem(item)) return;
         Player player = event.getPlayer();
@@ -83,7 +83,7 @@ public final class AbilityManager implements Listener {
         event.setCancelled(true);
 
         if (player.isSneaking()) {
-            if (getEnergy(player) >= MAX_ENERGY) {
+            if (getEnergy(player) >= maxEnergy) {
                 activate(player, relic, "ultimate");
             } else {
                 activate(player, relic, "ability2");
@@ -97,7 +97,7 @@ public final class AbilityManager implements Listener {
         int energy = getEnergy(p);
         int cost = plugin.getConfig().getInt("energy.costs." + slot, slot.equals("ultimate") ? 10 : slot.equals("ability2") ? 4 : 2);
         if (energy < cost) {
-            p.sendMessage(ChatColor.RED + "Not enough energy. " + energy + "/" + MAX_ENERGY);
+            p.sendMessage(ChatColor.RED + "Not enough energy. " + energy + "/" + maxEnergy);
             return;
         }
         String key = relic.toLowerCase(Locale.ROOT).replace(" ", "_") + ":" + slot;
