@@ -1,10 +1,10 @@
 {
-  "credit": "VeyndralAbilities - 3D relic spellbook: verdant_oath",
+  "credit": "VeyndralAbilities 3D relic spellbook verdant_oath",
   "textures": {
-    "cover": "minecraft:block:green_terracotta",
-    "pages": "minecraft:block:quartz_block_side",
-    "trim": "minecraft:block:emerald_block",
-    "sigil": "minecraft:item:emerald"
+    "cover": "minecraft:block/green_terracotta",
+    "pages": "minecraft:block/quartz_block_side",
+    "trim": "minecraft:block/emerald_block",
+    "sigil": "minecraft:item/emerald"
   },
   "elements": [
     {
@@ -307,11 +307,6 @@
         135,
         0
       ],
-      "translation": [
-        0,
-        0,
-        0
-      ],
       "scale": [
         1,
         1,
@@ -331,11 +326,6 @@
       ]
     },
     "fixed": {
-      "rotation": [
-        0,
-        0,
-        0
-      ],
       "scale": [
         0.85,
         0.85,

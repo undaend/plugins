@@ -1,5 +1,5 @@
 {
-  "credit": "VeyndralAbilities - 3D relic spellbook: bloodbound_heart",
+  "credit": "VeyndralAbilities 3D relic spellbook bloodbound_heart",
   "textures": {
     "cover": "minecraft:block/red_terracotta",
     "pages": "minecraft:block/quartz_block_side",
@@ -307,11 +307,6 @@
         135,
         0
       ],
-      "translation": [
-        0,
-        0,
-        0
-      ],
       "scale": [
         1,
         1,
@@ -331,11 +326,6 @@
       ]
     },
     "fixed": {
-      "rotation": [
-        0,
-        0,
-        0
-      ],
       "scale": [
         0.85,
         0.85,
