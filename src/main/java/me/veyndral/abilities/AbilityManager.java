@@ -178,6 +178,13 @@ public final class AbilityManager implements Listener {
         target.addPotionEffect(new PotionEffect(type, scaledDuration(duration), amp));
     }
 
+    private boolean withinRange(Player source, Player target, double baseRange) {
+        double range = baseRange * Math.max(0.0,
+            plugin.getConfig().getDouble("abilities.range-multiplier", 1.0));
+        return source.getWorld().equals(target.getWorld())
+            && source.getLocation().distanceSquared(target.getLocation()) <= range * range;
+    }
+
     private void hitNearby(Player p, double radius, double damage, PotionEffectType effect, int duration, int amp) {
         for (LivingEntity e : targets(p, radius)) {
             e.damage(scaledDamage(damage), p);
@@ -273,7 +280,9 @@ public final class AbilityManager implements Listener {
 
     private void stormcall(Player p, String slot, double s) {
         if (slot.equals("ability1")) {
-            Entity aimed = p.getTargetEntity(18);
+            double targetRange = 18 * Math.max(0.0,
+                plugin.getConfig().getDouble("abilities.range-multiplier", 1.0));
+            Entity aimed = p.getTargetEntity(targetRange);
             if (aimed instanceof LivingEntity target) {
                 p.getWorld().strikeLightningEffect(target.getLocation());
                 target.damage(scaledDamage(5 * s), p);
@@ -300,14 +309,14 @@ public final class AbilityManager implements Listener {
             particles(p, Particle.HAPPY_VILLAGER, 45, 1.5);
         } else if (slot.equals("ability2")) {
             for (Player ally : p.getWorld().getPlayers()) {
-                if (ally.getLocation().distanceSquared(p.getLocation()) <= 100) {
+                if (withinRange(p, ally, 10)) {
                     targetEffect(ally, PotionEffectType.REGENERATION, (int)(100*s), 0);
                 }
             }
             particles(p, Particle.COMPOSTER, 80, 2.5);
         } else {
             for (Player ally : p.getWorld().getPlayers()) {
-                if (ally.getLocation().distanceSquared(p.getLocation()) <= 225) {
+                if (withinRange(p, ally, 15)) {
                     targetEffect(ally, PotionEffectType.REGENERATION, (int)(220*s), 1);
                     targetEffect(ally, PotionEffectType.RESISTANCE, (int)(180*s), 0);
                 }
@@ -328,7 +337,7 @@ public final class AbilityManager implements Listener {
             particles(p, Particle.SNOWFLAKE, 75, 2);
         } else {
             hitNearby(p, 9, 8*s, PotionEffectType.SLOWNESS, 180, 4);
-            for (LivingEntity e : targets(p, 9)) e.setFreezeTicks(120);
+            for (LivingEntity e : targets(p, 9)) e.setFreezeTicks(scaledDuration(120));
             effect(p, PotionEffectType.RESISTANCE, 200, 1);
             particles(p, Particle.SNOWFLAKE, 160, 4);
         }
@@ -361,13 +370,13 @@ public final class AbilityManager implements Listener {
             particles(p, Particle.END_ROD, 40, 1.3);
         } else if (slot.equals("ability2")) {
             for (Player ally : p.getWorld().getPlayers()) {
-                if (ally.getLocation().distanceSquared(p.getLocation()) <= 100)
+                if (withinRange(p, ally, 10))
                     ally.setHealth(Math.min(ally.getMaxHealth(), ally.getHealth() + 3*s));
             }
             particles(p, Particle.END_ROD, 65, 2.2);
         } else {
             for (Player ally : p.getWorld().getPlayers()) {
-                if (ally.getLocation().distanceSquared(p.getLocation()) <= 196) {
+                if (withinRange(p, ally, 14)) {
                     ally.setHealth(Math.min(ally.getMaxHealth(), ally.getHealth() + 6*s));
                     ally.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 240, 1));
                     ally.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 120, 1));
