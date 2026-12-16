@@ -1,0 +1,418 @@
+package me.veyndral.abilities;
+
+import org.bukkit.*;
+import org.bukkit.entity.*;
+import org.bukkit.event.*;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.inventory.*;
+import org.bukkit.event.player.*;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.Vector;
+import org.bukkit.scheduler.BukkitRunnable;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+public final class AbilityManager implements Listener {
+    private static final int MAX_ENERGY = 100;
+    private final VeyndralAbilities plugin;
+    private final NamespacedKey relicKey;
+    private final NamespacedKey energyKey;
+    private final Map<UUID, Map<String, Long>> cooldowns = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> lastPassive = new ConcurrentHashMap<>();
+
+    public AbilityManager(VeyndralAbilities plugin) {
+        this.plugin = plugin;
+        this.relicKey = new NamespacedKey(plugin, "relic");
+        this.energyKey = new NamespacedKey(plugin, "energy");
+        new BukkitRunnable() {
+            @Override public void run() {
+                for (Player player : Bukkit.getOnlinePlayers()) {
+                    String relic = getRelic(player);
+                    if (relic == null) continue;
+                    int energy = getEnergy(player);
+                    if (energy < MAX_ENERGY) setEnergy(player, Math.min(MAX_ENERGY, energy + 2));
+                    applyPassive(player, relic);
+                }
+            }
+        }.runTaskTimer(plugin, 20L, 20L);
+    }
+
+    private String getRelic(Player player) {
+        return player.getPersistentDataContainer().get(relicKey, PersistentDataType.STRING);
+    }
+
+    private int getEnergy(Player player) {
+        return player.getPersistentDataContainer().getOrDefault(energyKey, PersistentDataType.INTEGER, MAX_ENERGY);
+    }
+
+    private void setEnergy(Player player, int value) {
+        player.getPersistentDataContainer().set(energyKey, PersistentDataType.INTEGER,
+            Math.max(0, Math.min(MAX_ENERGY, value)));
+    }
+
+    private boolean isRelicItem(ItemStack item) {
+        return item != null && item.hasItemMeta()
+            && item.getItemMeta().getPersistentDataContainer().has(relicKey, PersistentDataType.STRING);
+    }
+
+    private String itemRelic(ItemStack item) {
+        if (!isRelicItem(item)) return null;
+        return item.getItemMeta().getPersistentDataContainer().get(relicKey, PersistentDataType.STRING);
+    }
+
+    @EventHandler
+    public void onUse(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        if (event.getHand() == null) return;
+        ItemStack item = event.getItem();
+        if (!isRelicItem(item)) return;
+        Player player = event.getPlayer();
+        String relic = itemRelic(item);
+        if (relic == null || !relic.equals(getRelic(player))) return;
+        event.setCancelled(true);
+
+        if (player.isSneaking()) {
+            if (getEnergy(player) >= MAX_ENERGY) {
+                activate(player, relic, "ultimate");
+            } else {
+                activate(player, relic, "ability2");
+            }
+        } else {
+            activate(player, relic, "ability1");
+        }
+    }
+
+    private void activate(Player p, String relic, String slot) {
+        int energy = getEnergy(p);
+        int cost = slot.equals("ultimate") ? 100 : slot.equals("ability2") ? 35 : 20;
+        if (energy < cost) {
+            p.sendMessage(ChatColor.RED + "Not enough energy. " + energy + "/" + MAX_ENERGY);
+            return;
+        }
+        String key = relic.toLowerCase(Locale.ROOT).replace(" ", "_") + ":" + slot;
+        long now = System.currentTimeMillis();
+        long ready = cooldowns.getOrDefault(p.getUniqueId(), Map.of()).getOrDefault(key, 0L);
+        if (ready > now) {
+            p.sendMessage(ChatColor.GRAY + "Ability cooldown: " + ((ready - now + 999) / 1000) + "s");
+            return;
+        }
+
+        double strength = 0.35 + (energy / 100.0) * 0.65;
+        setEnergy(p, energy - cost);
+        long cooldown = slot.equals("ultimate") ? 120_000L : slot.equals("ability2") ? 22_000L : 10_000L;
+        cooldowns.computeIfAbsent(p.getUniqueId(), ignored -> new ConcurrentHashMap<>()).put(key, now + cooldown);
+
+        switch (relic.toLowerCase(Locale.ROOT)) {
+            case "bloodbound heart" -> bloodbound(p, slot, strength);
+            case "voidwalker" -> voidwalker(p, slot, strength);
+            case "cinderheart" -> cinderheart(p, slot, strength);
+            case "umbracrown" -> umbracrown(p, slot, strength);
+            case "stormcall" -> stormcall(p, slot, strength);
+            case "verdant oath" -> verdant(p, slot, strength);
+            case "frostwake" -> frostwake(p, slot, strength);
+            case "tempest core" -> tempest(p, slot, strength);
+            case "dawnspire" -> dawnspire(p, slot, strength);
+            case "chronoshard" -> chronoshard(p, slot, strength);
+            default -> p.sendMessage(ChatColor.RED + "Unknown relic: " + relic);
+        }
+        p.sendMessage(ChatColor.DARK_AQUA + "Energy: " + getEnergy(p) + "/" + MAX_ENERGY);
+    }
+
+    private List<LivingEntity> targets(Player p, double radius) {
+        return p.getNearbyEntities(radius, radius, radius).stream()
+            .filter(e -> e instanceof LivingEntity && e != p)
+            .map(e -> (LivingEntity)e).toList();
+    }
+
+    private void hitNearby(Player p, double radius, double damage, PotionEffectType effect, int duration, int amp) {
+        for (LivingEntity e : targets(p, radius)) {
+            e.damage(damage, p);
+            if (effect != null) e.addPotionEffect(new PotionEffect(effect, duration, amp));
+        }
+    }
+
+    private void effect(Player p, PotionEffectType type, int duration, int amp) {
+        p.addPotionEffect(new PotionEffect(type, duration, amp, true, true, true));
+    }
+
+    private void particles(Player p, Particle particle, int count, double spread) {
+        p.getWorld().spawnParticle(particle, p.getLocation().add(0, 1, 0), count, spread, spread, spread, 0.05);
+    }
+
+    private void bloodbound(Player p, String slot, double s) {
+        if (slot.equals("ability1")) {
+            effect(p, PotionEffectType.STRENGTH, 100, s > .7 ? 1 : 0);
+            effect(p, PotionEffectType.REGENERATION, 80, 0);
+            particles(p, Particle.DAMAGE_INDICATOR, 18, 1.2);
+        } else if (slot.equals("ability2")) {
+            hitNearby(p, 4, 4 * s, null, 0, 0);
+            effect(p, PotionEffectType.ABSORPTION, 160, 1);
+            particles(p, Particle.DAMAGE_INDICATOR, 35, 2);
+        } else {
+            hitNearby(p, 7, 8 * s, PotionEffectType.WEAKNESS, 100, 1);
+            effect(p, PotionEffectType.REGENERATION, 200, 1);
+            effect(p, PotionEffectType.RESISTANCE, 200, 1);
+            particles(p, Particle.HEART, 70, 3);
+        }
+        p.sendMessage(ChatColor.RED + "Bloodbound Heart activated.");
+    }
+
+    private void voidwalker(Player p, String slot, double s) {
+        if (slot.equals("ability1")) {
+            Vector direction = p.getLocation().getDirection().normalize().multiply(7 * s);
+            Location destination = p.getLocation().add(direction);
+            destination.setY(p.getLocation().getY());
+            if (destination.getBlock().isPassable() && destination.clone().add(0,1,0).getBlock().isPassable())
+                p.teleport(destination);
+            effect(p, PotionEffectType.SPEED, 80, 1);
+            particles(p, Particle.PORTAL, 45, 1.3);
+        } else if (slot.equals("ability2")) {
+            for (LivingEntity e : targets(p, 9)) {
+                Vector pull = p.getLocation().toVector().subtract(e.getLocation().toVector()).normalize().multiply(1.15 * s);
+                e.setVelocity(pull);
+            }
+            particles(p, Particle.REVERSE_PORTAL, 65, 2.5);
+        } else {
+            hitNearby(p, 8, 7 * s, PotionEffectType.SLOWNESS, 100, 2);
+            effect(p, PotionEffectType.INVISIBILITY, 100, 0);
+            particles(p, Particle.PORTAL, 120, 3.5);
+        }
+        p.sendMessage(ChatColor.DARK_PURPLE + "Voidwalker activated.");
+    }
+
+    private void cinderheart(Player p, String slot, double s) {
+        if (slot.equals("ability1")) {
+            hitNearby(p, 5, 4 * s, null, 0, 0);
+            for (LivingEntity e : targets(p, 5)) e.setFireTicks((int)(60 * s));
+            effect(p, PotionEffectType.FIRE_RESISTANCE, 160, 0);
+            particles(p, Particle.FLAME, 50, 2);
+        } else if (slot.equals("ability2")) {
+            p.setFireTicks(0);
+            effect(p, PotionEffectType.SPEED, 100, 1);
+            effect(p, PotionEffectType.STRENGTH, 100, 0);
+            particles(p, Particle.LAVA, 35, 1.5);
+        } else {
+            hitNearby(p, 8, 9 * s, null, 0, 0);
+            for (LivingEntity e : targets(p, 8)) e.setFireTicks((int)(100 * s));
+            effect(p, PotionEffectType.FIRE_RESISTANCE, 300, 0);
+            particles(p, Particle.FLAME, 140, 3.5);
+        }
+        p.sendMessage(ChatColor.GOLD + "Cinderheart activated.");
+    }
+
+    private void umbracrown(Player p, String slot, double s) {
+        if (slot.equals("ability1")) {
+            effect(p, PotionEffectType.INVISIBILITY, 80, 0);
+            effect(p, PotionEffectType.SPEED, 100, 1);
+            particles(p, Particle.SMOKE, 40, 1.5);
+        } else if (slot.equals("ability2")) {
+            for (LivingEntity e : targets(p, 8)) e.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, (int)(60*s), 0));
+            particles(p, Particle.ASH, 70, 2.5);
+        } else {
+            hitNearby(p, 9, 6 * s, PotionEffectType.WITHER, 100, 0);
+            for (LivingEntity e : targets(p, 9)) e.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 100, 0));
+            effect(p, PotionEffectType.RESISTANCE, 180, 1);
+            particles(p, Particle.SOUL, 130, 3.5);
+        }
+        p.sendMessage(ChatColor.DARK_GRAY + "Umbracrown activated.");
+    }
+
+    private void stormcall(Player p, String slot, double s) {
+        if (slot.equals("ability1")) {
+            LivingEntity target = p.getTargetEntity(18);
+            if (target != null) {
+                p.getWorld().strikeLightningEffect(target.getLocation());
+                target.damage(5 * s, p);
+            } else particles(p, Particle.ELECTRIC_SPARK, 45, 1.5);
+        } else if (slot.equals("ability2")) {
+            hitNearby(p, 5, 5 * s, null, 0, 0);
+            for (LivingEntity e : targets(p, 5)) e.setVelocity(e.getVelocity().add(new Vector(0, 0.8*s, 0)));
+            particles(p, Particle.ELECTRIC_SPARK, 75, 2);
+        } else {
+            for (LivingEntity e : targets(p, 10)) {
+                p.getWorld().strikeLightningEffect(e.getLocation());
+                e.damage(8 * s, p);
+            }
+            effect(p, PotionEffectType.SPEED, 180, 1);
+            particles(p, Particle.ELECTRIC_SPARK, 150, 4);
+        }
+        p.sendMessage(ChatColor.YELLOW + "Stormcall activated.");
+    }
+
+    private void verdant(Player p, String slot, double s) {
+        if (slot.equals("ability1")) {
+            effect(p, PotionEffectType.REGENERATION, 160, 1);
+            effect(p, PotionEffectType.SATURATION, 40, 0);
+            particles(p, Particle.HAPPY_VILLAGER, 45, 1.5);
+        } else if (slot.equals("ability2")) {
+            for (Player ally : p.getWorld().getPlayers()) {
+                if (ally.getLocation().distanceSquared(p.getLocation()) <= 100) {
+                    ally.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, (int)(100*s), 0));
+                }
+            }
+            particles(p, Particle.COMPOSTER, 80, 2.5);
+        } else {
+            for (Player ally : p.getWorld().getPlayers()) {
+                if (ally.getLocation().distanceSquared(p.getLocation()) <= 225) {
+                    ally.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, (int)(220*s), 1));
+                    ally.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, (int)(180*s), 0));
+                }
+            }
+            hitNearby(p, 6, 5*s, PotionEffectType.SLOWNESS, 80, 0);
+            particles(p, Particle.HAPPY_VILLAGER, 160, 4);
+        }
+        p.sendMessage(ChatColor.GREEN + "Verdant Oath activated.");
+    }
+
+    private void frostwake(Player p, String slot, double s) {
+        if (slot.equals("ability1")) {
+            for (LivingEntity e : targets(p, 7)) e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, (int)(100*s), 3));
+            particles(p, Particle.SNOWFLAKE, 55, 2);
+        } else if (slot.equals("ability2")) {
+            hitNearby(p, 5, 5*s, PotionEffectType.SLOWNESS, 120, 2);
+            effect(p, PotionEffectType.RESISTANCE, 100, 0);
+            particles(p, Particle.SNOWFLAKE, 75, 2);
+        } else {
+            hitNearby(p, 9, 8*s, PotionEffectType.SLOWNESS, 180, 4);
+            for (LivingEntity e : targets(p, 9)) e.setFreezeTicks(120);
+            effect(p, PotionEffectType.RESISTANCE, 200, 1);
+            particles(p, Particle.SNOWFLAKE, 160, 4);
+        }
+        p.sendMessage(ChatColor.AQUA + "Frostwake activated.");
+    }
+
+    private void tempest(Player p, String slot, double s) {
+        if (slot.equals("ability1")) {
+            p.setVelocity(p.getLocation().getDirection().multiply(1.5*s).setY(0.75*s));
+            particles(p, Particle.CLOUD, 50, 1.3);
+        } else if (slot.equals("ability2")) {
+            hitNearby(p, 6, 4*s, null, 0, 0);
+            for (LivingEntity e : targets(p, 6)) e.setVelocity(e.getLocation().toVector().subtract(p.getLocation().toVector()).normalize().multiply(1.5*s).setY(0.7*s));
+            particles(p, Particle.GUST, 70, 2);
+        } else {
+            for (LivingEntity e : targets(p, 10)) {
+                e.setVelocity(e.getLocation().toVector().subtract(p.getLocation().toVector()).normalize().multiply(2.3*s).setY(1.2*s));
+                e.damage(6*s, p);
+            }
+            effect(p, PotionEffectType.SPEED, 180, 2);
+            particles(p, Particle.GUST, 130, 4);
+        }
+        p.sendMessage(ChatColor.WHITE + "Tempest Core activated.");
+    }
+
+    private void dawnspire(Player p, String slot, double s) {
+        if (slot.equals("ability1")) {
+            p.setHealth(Math.min(p.getMaxHealth(), p.getHealth() + 4*s));
+            effect(p, PotionEffectType.ABSORPTION, 120, 0);
+            particles(p, Particle.END_ROD, 40, 1.3);
+        } else if (slot.equals("ability2")) {
+            for (Player ally : p.getWorld().getPlayers()) {
+                if (ally.getLocation().distanceSquared(p.getLocation()) <= 100)
+                    ally.setHealth(Math.min(ally.getMaxHealth(), ally.getHealth() + 3*s));
+            }
+            particles(p, Particle.END_ROD, 65, 2.2);
+        } else {
+            for (Player ally : p.getWorld().getPlayers()) {
+                if (ally.getLocation().distanceSquared(p.getLocation()) <= 196) {
+                    ally.setHealth(Math.min(ally.getMaxHealth(), ally.getHealth() + 6*s));
+                    ally.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 240, 1));
+                    ally.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 120, 1));
+                }
+            }
+            hitNearby(p, 7, 5*s, PotionEffectType.BLINDNESS, 60, 0);
+            particles(p, Particle.END_ROD, 180, 4);
+        }
+        p.sendMessage(ChatColor.YELLOW + "Dawnspire activated.");
+    }
+
+    private void chronoshard(Player p, String slot, double s) {
+        if (slot.equals("ability1")) {
+            effect(p, PotionEffectType.SPEED, 100, 2);
+            effect(p, PotionEffectType.HASTE, 100, 1);
+            particles(p, Particle.REVERSE_PORTAL, 45, 1.4);
+        } else if (slot.equals("ability2")) {
+            for (LivingEntity e : targets(p, 8))
+                e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, (int)(100*s), 3));
+            particles(p, Particle.END_ROD, 70, 2.5);
+        } else {
+            for (LivingEntity e : targets(p, 10)) {
+                e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, (int)(180*s), 4));
+                e.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, (int)(180*s), 1));
+            }
+            effect(p, PotionEffectType.SPEED, 180, 2);
+            effect(p, PotionEffectType.RESISTANCE, 180, 1);
+            particles(p, Particle.REVERSE_PORTAL, 160, 4);
+        }
+        p.sendMessage(ChatColor.LIGHT_PURPLE + "Chronoshard activated.");
+    }
+
+    private void applyPassive(Player p, String relic) {
+        long now = System.currentTimeMillis();
+        long last = lastPassive.getOrDefault(p.getUniqueId(), 0L);
+        if (now - last < 4000L) return;
+        lastPassive.put(p.getUniqueId(), now);
+        switch (relic.toLowerCase(Locale.ROOT)) {
+            case "bloodbound heart" -> { if (p.getHealth() <= p.getMaxHealth() * .5) effect(p, PotionEffectType.RESISTANCE, 60, 0); }
+            case "voidwalker" -> { if (p.isSneaking()) effect(p, PotionEffectType.SLOW_FALLING, 80, 0); }
+            case "cinderheart" -> { if (p.getFireTicks() > 0) p.setFireTicks(0); }
+            case "umbracrown" -> { if (p.getWorld().getTime() > 13000 && p.getWorld().getTime() < 23000) effect(p, PotionEffectType.NIGHT_VISION, 100, 0); }
+            case "stormcall" -> { if (p.isInWaterOrRain()) effect(p, PotionEffectType.SPEED, 60, 0); }
+            case "verdant oath" -> { if (p.isOnGround() && p.getLocation().getBlock().getType().name().contains("GRASS")) effect(p, PotionEffectType.REGENERATION, 60, 0); }
+            case "frostwake" -> { if (p.getFreezeTicks() > 0) p.setFreezeTicks(0); }
+            case "tempest core" -> { if (p.isOnGround()) effect(p, PotionEffectType.JUMP_BOOST, 60, 0); }
+            case "dawnspire" -> { if (p.getHealth() < p.getMaxHealth() * .3) effect(p, PotionEffectType.ABSORPTION, 60, 0); }
+            case "chronoshard" -> effect(p, PotionEffectType.HASTE, 60, 0);
+        }
+    }
+
+    @EventHandler
+    public void onDrop(PlayerDropItemEvent event) {
+        if (isRelicItem(event.getItemDrop().getItemStack())) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage(ChatColor.RED + "Your relic cannot be dropped.");
+        }
+    }
+
+    @EventHandler
+    public void onInventoryClick(InventoryClickEvent event) {
+        if (isRelicItem(event.getCurrentItem()) || isRelicItem(event.getCursor())) {
+            if (event.getClick() != ClickType.SWAP_OFFHAND && event.getSlot() != 40) {
+                event.setCancelled(true);
+            }
+        }
+    }
+
+    @EventHandler
+    public void onInventoryDrag(InventoryDragEvent event) {
+        if (isRelicItem(event.getOldCursor())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onSwap(PlayerSwapHandItemsEvent event) {
+        // Swapping hands is allowed so relics can be activated from either hand.
+    }
+
+    @EventHandler
+    public void onRelicDamage(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Player player)) return;
+        String relic = getRelic(player);
+        if (relic == null) return;
+        // Small thematic passive damage bonus, scaled by stored energy.
+        double scale = 0.5 + getEnergy(player) / 200.0;
+        switch (relic.toLowerCase(Locale.ROOT)) {
+            case "bloodbound heart", "cinderheart", "stormcall" -> event.setDamage(event.getDamage() + 0.5 * scale);
+            case "frostwake", "umbracrown" -> {
+                if (event.getEntity() instanceof LivingEntity target)
+                    target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 30, 0));
+            }
+            default -> { }
+        }
+    }
+
+    public int getEnergyFor(Player player) { return getEnergy(player); }
+}
