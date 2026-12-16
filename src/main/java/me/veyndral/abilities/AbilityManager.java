@@ -388,7 +388,7 @@ public final class AbilityManager implements Listener {
         switch (relic.toLowerCase(Locale.ROOT)) {
             case "bloodbound heart" -> { if (p.getHealth() <= p.getMaxHealth() * .5) effect(p, PotionEffectType.RESISTANCE, 60, 0); }
             case "voidwalker" -> { if (p.isSneaking()) effect(p, PotionEffectType.SLOW_FALLING, 80, 0); }
-            case "cinderheart" -> { if (p.getFireTicks() > 0) p.setFireTicks(0); }
+            case "cinderheart" -> effect(p, PotionEffectType.FIRE_RESISTANCE, 60, 0);
             case "umbracrown" -> { if (p.getWorld().getTime() > 13000 && p.getWorld().getTime() < 23000) effect(p, PotionEffectType.NIGHT_VISION, 100, 0); }
             case "stormcall" -> { if (p.isInWaterOrRain()) effect(p, PotionEffectType.SPEED, 60, 0); }
             case "verdant oath" -> { if (p.isOnGround() && p.getLocation().getBlock().getType().name().contains("GRASS")) effect(p, PotionEffectType.REGENERATION, 60, 0); }
@@ -421,7 +421,7 @@ public final class AbilityManager implements Listener {
                 updateRelicLore(killer, level, progress);
             }
             setEnergy(killer, Math.min(maxEnergy, getEnergy(killer) + killEnergy));
-            killer.sendMessage(ChatColor.AQUA + "+1 energy for a player kill. "
+            killer.sendMessage(ChatColor.AQUA + "+" + killEnergy + " energy for a player kill. "
                 + getEnergy(killer) + "/" + maxEnergy);
         }
     }
