@@ -440,14 +440,20 @@ public final class AbilityManager implements Listener {
             event.setCancelled(true);
             return;
         }
-        boolean hasRelic = isRelicItem(event.getCurrentItem()) || isRelicItem(event.getCursor());
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+
+        boolean hotbarRelic = event.getHotbarButton() >= 0
+            && isRelicItem(player.getInventory().getItem(event.getHotbarButton()));
+        boolean hasRelic = isRelicItem(event.getCurrentItem())
+            || isRelicItem(event.getCursor())
+            || hotbarRelic
+            || (event.getClick() == ClickType.SWAP_OFFHAND
+                && isRelicItem(player.getInventory().getItemInOffHand()));
         if (!hasRelic) return;
 
-        // Let players arrange their own relic and move it to the offhand,
-        // but never shift it into containers, trading menus, or another inventory.
-        if (!(event.getWhoClicked() instanceof Player player)
-                || event.isShiftClick()
-                || event.getClickedInventory() != player.getInventory()) {
+        // Relics can be rearranged in the owner's inventory, but cannot be
+        // transferred into containers, traded, shift-clicked, or hotbar-swapped out.
+        if (event.isShiftClick() || event.getClickedInventory() != player.getInventory()) {
             event.setCancelled(true);
         }
     }
@@ -455,6 +461,11 @@ public final class AbilityManager implements Listener {
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
         if (isRelicItem(event.getOldCursor())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onHopperMove(InventoryMoveItemEvent event) {
+        if (isRelicItem(event.getItem())) event.setCancelled(true);
     }
 
     @EventHandler
