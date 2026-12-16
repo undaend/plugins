@@ -1,0 +1,190 @@
+package me.veyndral.abilities;
+
+import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Random;
+
+public final class VeyndralAbilities extends JavaPlugin implements Listener {
+    private NamespacedKey relicKey;
+    private NamespacedKey luckKey;
+    private NamespacedKey assignedKey;
+    private final Random random = new Random();
+
+    private enum Rarity {
+        RARE(ChatColor.BLUE),
+        EPIC(ChatColor.DARK_PURPLE),
+        LEGENDARY(ChatColor.GOLD),
+        MYTHIC(ChatColor.RED);
+
+        private final ChatColor color;
+        Rarity(ChatColor color) { this.color = color; }
+    }
+
+    private record Relic(String name, Rarity rarity, Material icon) {}
+
+    private final List<Relic> relics = List.of(
+        new Relic("Bloodbound Heart", Rarity.RARE, Material.REDSTONE),
+        new Relic("Voidwalker", Rarity.RARE, Material.ENDER_EYE),
+        new Relic("Cinderheart", Rarity.RARE, Material.MAGMA_CREAM),
+        new Relic("Umbracrown", Rarity.EPIC, Material.WITHER_SKELETON_SKULL),
+        new Relic("Stormcall", Rarity.EPIC, Material.LIGHTNING_ROD),
+        new Relic("Verdant Oath", Rarity.EPIC, Material.EMERALD),
+        new Relic("Frostwake", Rarity.LEGENDARY, Material.PACKED_ICE),
+        new Relic("Tempest Core", Rarity.LEGENDARY, Material.HEART_OF_THE_SEA),
+        new Relic("Dawnspire", Rarity.LEGENDARY, Material.NETHER_STAR),
+        new Relic("Chronoshard", Rarity.MYTHIC, Material.AMETHYST_SHARD)
+    );
+
+    @Override
+    public void onEnable() {
+        relicKey = new NamespacedKey(this, "relic");
+        luckKey = new NamespacedKey(this, "luck");
+        assignedKey = new NamespacedKey(this, "assigned");
+        getServer().getPluginManager().registerEvents(this, this);
+        getLogger().info("VeyndralAbilities enabled.");
+    }
+
+    @EventHandler
+    public void onFirstJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+
+        // The assigned marker prevents rerolls on every later login.
+        if (player.getPersistentDataContainer().has(assignedKey, PersistentDataType.BYTE)) {
+            return;
+        }
+
+        int luck = random.nextInt(101); // 0 through 100 inclusive
+        player.getPersistentDataContainer().set(luckKey, PersistentDataType.INTEGER, luck);
+
+        Relic relic = rollRelic(luck);
+        giveRelic(player, relic);
+
+        player.getPersistentDataContainer().set(
+            assignedKey, PersistentDataType.BYTE, (byte) 1);
+
+        player.sendMessage(ChatColor.GOLD + "Your Veyndral Luck: "
+            + ChatColor.YELLOW + "+" + luck + "%");
+        player.sendTitle(ChatColor.GOLD + "RELIC AWAKENED",
+            relic.rarity().color + relic.name(), 10, 70, 20);
+        player.playSound(player.getLocation(),
+            Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+
+        if (relic.rarity().ordinal() >= Rarity.EPIC.ordinal()) {
+            Bukkit.broadcastMessage(ChatColor.DARK_RED + "[VEY NDRAL] "
+                + ChatColor.YELLOW + player.getName() + ChatColor.GRAY
+                + " awakened " + relic.rarity().color + relic.name() + ChatColor.GRAY + "!");
+        }
+    }
+
+    // One roll only. Luck shifts the rarity weights; it never grants a second attempt.
+    private Relic rollRelic(int luck) {
+        double bonus = luck / 100.0;
+        double[] weights = {
+            60.0 * (1.0 - bonus * 0.70), // Rare
+            25.0 * (1.0 - bonus * 0.35), // Epic
+            10.0 * (1.0 + bonus * 1.50), // Legendary
+            5.0  * (1.0 + bonus * 2.00)  // Mythic
+        };
+
+        double roll = random.nextDouble() * Arrays.stream(weights).sum();
+        int tier = weights.length - 1;
+        for (int i = 0; i < weights.length; i++) {
+            roll -= weights[i];
+            if (roll < 0) {
+                tier = i;
+                break;
+            }
+        }
+
+        Rarity rarity = Rarity.values()[tier];
+        List<Relic> choices = relics.stream()
+            .filter(candidate -> candidate.rarity() == rarity)
+            .toList();
+        return choices.get(random.nextInt(choices.size()));
+    }
+
+    private void giveRelic(Player player, Relic relic) {
+        player.getPersistentDataContainer().set(
+            relicKey, PersistentDataType.STRING, relic.name());
+
+        ItemStack item = new ItemStack(relic.icon());
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(relic.rarity().color + "" + ChatColor.BOLD + relic.name());
+        meta.setLore(List.of(
+            ChatColor.GRAY + "Veyndral Relic",
+            ChatColor.GRAY + "Rarity: " + relic.rarity().color + relic.rarity().name(),
+            ChatColor.DARK_GRAY + "Assigned permanently on first join"
+        ));
+        meta.getPersistentDataContainer().set(
+            relicKey, PersistentDataType.STRING, relic.name());
+        item.setItemMeta(meta);
+
+        player.getInventory().addItem(item).values().forEach(leftover ->
+            player.getWorld().dropItemNaturally(player.getLocation(), leftover));
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command,
+                             String label, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("This command can only be used in-game.");
+            return true;
+        }
+
+        String relicName = player.getPersistentDataContainer()
+            .get(relicKey, PersistentDataType.STRING);
+        int luck = player.getPersistentDataContainer()
+            .getOrDefault(luckKey, PersistentDataType.INTEGER, 0);
+
+        Inventory menu = Bukkit.createInventory(null, 27, ChatColor.DARK_RED + "Your Relic");
+
+        ItemStack luckItem = new ItemStack(Material.GOLD_NUGGET);
+        ItemMeta luckMeta = luckItem.getItemMeta();
+        luckMeta.setDisplayName(ChatColor.YELLOW + "Luck: +" + luck + "%");
+        luckMeta.setLore(List.of(ChatColor.GRAY + "Maximum Luck: 100%",
+            ChatColor.GRAY + "Luck affects the rarity of your first relic."));
+        luckItem.setItemMeta(luckMeta);
+        menu.setItem(13, luckItem);
+
+        if (relicName != null) {
+            relics.stream()
+                .filter(candidate -> candidate.name().equals(relicName))
+                .findFirst()
+                .ifPresent(relic -> {
+                    ItemStack icon = new ItemStack(relic.icon());
+                    ItemMeta meta = icon.getItemMeta();
+                    meta.setDisplayName(relic.rarity().color + relic.name());
+                    meta.setLore(List.of(ChatColor.GRAY + "Rarity: " + relic.rarity().name(),
+                        ChatColor.GRAY + "Your permanent relic."));
+                    icon.setItemMeta(meta);
+                    menu.setItem(11, icon);
+                });
+        } else {
+            ItemStack none = new ItemStack(Material.BARRIER);
+            ItemMeta meta = none.getItemMeta();
+            meta.setDisplayName(ChatColor.RED + "No relic assigned yet");
+            none.setItemMeta(meta);
+            menu.setItem(11, none);
+        }
+
+        player.openInventory(menu);
+        return true;
+    }
+}
