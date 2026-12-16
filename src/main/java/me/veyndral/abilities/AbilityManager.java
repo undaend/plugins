@@ -488,7 +488,7 @@ public final class AbilityManager implements Listener {
         ItemStack offhand = player.getInventory().getItemInOffHand();
         if (isRelicItem(offhand) && relic.equals(itemRelic(offhand))) {
             var meta = offhand.getItemMeta();
-            meta.setLore(RelicLore.lines(relic, rarity, level));
+            meta.setLore(RelicLore.lines(relic, rarity, level, progress));
             offhand.setItemMeta(meta);
         }
     }
