@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Veyndral Relics",
+    "description": "Custom relic icons for VeyndralAbilities via Geyser",
+    "uuid": "8c9c98b2-32e6-4d72-a43d-3e08e80f6e31",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      0
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "e8d5b3a1-9e5f-4e5a-9c6f-9f8d1f1d2a73",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}

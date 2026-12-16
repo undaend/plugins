@@ -1,0 +1,56 @@
+{
+  "resource_pack_name": "veyndral_relics",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "veyndral_bloodbound_heart": {
+      "textures": [
+        "textures/items/relic_gem"
+      ]
+    },
+    "veyndral_voidwalker": {
+      "textures": [
+        "textures/items/relic_gem"
+      ]
+    },
+    "veyndral_cinderheart": {
+      "textures": [
+        "textures/items/relic_gem"
+      ]
+    },
+    "veyndral_umbracrown": {
+      "textures": [
+        "textures/items/relic_gem"
+      ]
+    },
+    "veyndral_stormcall": {
+      "textures": [
+        "textures/items/relic_gem"
+      ]
+    },
+    "veyndral_verdant_oath": {
+      "textures": [
+        "textures/items/relic_gem"
+      ]
+    },
+    "veyndral_frostwake": {
+      "textures": [
+        "textures/items/relic_gem"
+      ]
+    },
+    "veyndral_tempest_core": {
+      "textures": [
+        "textures/items/relic_gem"
+      ]
+    },
+    "veyndral_dawnspire": {
+      "textures": [
+        "textures/items/relic_gem"
+      ]
+    },
+    "veyndral_chronoshard": {
+      "textures": [
+        "textures/items/relic_gem"
+      ]
+    }
+  }
+}

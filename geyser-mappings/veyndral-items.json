@@ -1,0 +1,125 @@
+{
+  "format_version": 2,
+  "items": {
+    "minecraft:redstone": [
+      {
+        "type": "definition",
+        "model": "veyndral:relic/bloodbound_heart",
+        "bedrock_identifier": "veyndral:bloodbound_heart",
+        "display_name": "Bloodbound Heart",
+        "bedrock_options": {
+          "icon": "veyndral_bloodbound_heart",
+          "creative_category": "items"
+        }
+      }
+    ],
+    "minecraft:ender_eye": [
+      {
+        "type": "definition",
+        "model": "veyndral:relic/voidwalker",
+        "bedrock_identifier": "veyndral:voidwalker",
+        "display_name": "Voidwalker",
+        "bedrock_options": {
+          "icon": "veyndral_voidwalker",
+          "creative_category": "items"
+        }
+      }
+    ],
+    "minecraft:magma_cream": [
+      {
+        "type": "definition",
+        "model": "veyndral:relic/cinderheart",
+        "bedrock_identifier": "veyndral:cinderheart",
+        "display_name": "Cinderheart",
+        "bedrock_options": {
+          "icon": "veyndral_cinderheart",
+          "creative_category": "items"
+        }
+      }
+    ],
+    "minecraft:wither_skeleton_skull": [
+      {
+        "type": "definition",
+        "model": "veyndral:relic/umbracrown",
+        "bedrock_identifier": "veyndral:umbracrown",
+        "display_name": "Umbracrown",
+        "bedrock_options": {
+          "icon": "veyndral_umbracrown",
+          "creative_category": "items"
+        }
+      }
+    ],
+    "minecraft:lightning_rod": [
+      {
+        "type": "definition",
+        "model": "veyndral:relic/stormcall",
+        "bedrock_identifier": "veyndral:stormcall",
+        "display_name": "Stormcall",
+        "bedrock_options": {
+          "icon": "veyndral_stormcall",
+          "creative_category": "items"
+        }
+      }
+    ],
+    "minecraft:emerald": [
+      {
+        "type": "definition",
+        "model": "veyndral:relic/verdant_oath",
+        "bedrock_identifier": "veyndral:verdant_oath",
+        "display_name": "Verdant Oath",
+        "bedrock_options": {
+          "icon": "veyndral_verdant_oath",
+          "creative_category": "items"
+        }
+      }
+    ],
+    "minecraft:packed_ice": [
+      {
+        "type": "definition",
+        "model": "veyndral:relic/frostwake",
+        "bedrock_identifier": "veyndral:frostwake",
+        "display_name": "Frostwake",
+        "bedrock_options": {
+          "icon": "veyndral_frostwake",
+          "creative_category": "items"
+        }
+      }
+    ],
+    "minecraft:heart_of_the_sea": [
+      {
+        "type": "definition",
+        "model": "veyndral:relic/tempest_core",
+        "bedrock_identifier": "veyndral:tempest_core",
+        "display_name": "Tempest Core",
+        "bedrock_options": {
+          "icon": "veyndral_tempest_core",
+          "creative_category": "items"
+        }
+      }
+    ],
+    "minecraft:nether_star": [
+      {
+        "type": "definition",
+        "model": "veyndral:relic/dawnspire",
+        "bedrock_identifier": "veyndral:dawnspire",
+        "display_name": "Dawnspire",
+        "bedrock_options": {
+          "icon": "veyndral_dawnspire",
+          "creative_category": "items"
+        }
+      }
+    ],
+    "minecraft:amethyst_shard": [
+      {
+        "type": "definition",
+        "model": "veyndral:relic/chronoshard",
+        "bedrock_identifier": "veyndral:chronoshard",
+        "display_name": "Chronoshard",
+        "bedrock_options": {
+          "icon": "veyndral_chronoshard",
+          "creative_category": "items"
+        }
+      }
+    ]
+  }
+}

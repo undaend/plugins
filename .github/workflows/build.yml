@@ -21,14 +21,21 @@ jobs:
           gradle-version: "9.2.1"
       - name: Build plugin
         run: gradle build
-      - name: Package Veyndral Java resource pack
+      - name: Package Java resource pack
         run: |
           cd resource-pack
           zip -r ../Veyndral-Java-26.3-Resource-Pack.zip .
-      - name: Upload plugin and Java resource pack
+      - name: Package Bedrock resource pack
+        run: |
+          cd bedrock-pack
+          zip -r ../Veyndral-Bedrock-Resource-Pack.mcpack .
+      - name: Upload plugin, packs, and Geyser mappings
         uses: actions/upload-artifact@v4
         with:
           name: Veyndral-26.3-Release
           path: |
             build/libs/*.jar
             Veyndral-Java-26.3-Resource-Pack.zip
+            Veyndral-Bedrock-Resource-Pack.mcpack
+            geyser-mappings/veyndral-items.json
+            geyser-mappings/README.txt

@@ -1,6 +1,4 @@
-plugins {
-    java
-}
+plugins { java }
 
 group = "me.veyndral"
 version = "1.1.0"
@@ -11,15 +9,9 @@ repositories {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.3.build.273-stable")
+    compileOnly("io.papermc.paper:paper-api:26.3.build.+")
 }
 
-java {
-    toolchain {
-        languageVersion.set(JavaLanguageVersion.of(25))
-    }
-}
+java { toolchain { languageVersion.set(JavaLanguageVersion.of(25)) } }
 
-tasks.withType<JavaCompile> {
-    options.encoding = "UTF-8"
-}
+tasks.withType<JavaCompile> { options.encoding = "UTF-8" }
