@@ -293,8 +293,8 @@ public final class AbilityManager implements Listener {
 
     private void stormcall(Player p, String slot, double s) {
         if (slot.equals("ability1")) {
-            double targetRange = 18 * Math.max(0.0,
-                plugin.getConfig().getDouble("abilities.range-multiplier", 1.0));
+            int targetRange = Math.max(0, (int) Math.round(18 * Math.max(0.0,
+                plugin.getConfig().getDouble("abilities.range-multiplier", 1.0))));
             Entity aimed = p.getTargetEntity(targetRange);
             if (aimed instanceof LivingEntity target) {
                 p.getWorld().strikeLightningEffect(target.getLocation());
