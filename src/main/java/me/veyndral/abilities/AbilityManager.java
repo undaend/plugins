@@ -26,6 +26,8 @@ public final class AbilityManager implements Listener {
     private final VeyndralAbilities plugin;
     private final NamespacedKey relicKey;
     private final NamespacedKey energyKey;
+    private final NamespacedKey levelKey;
+    private final NamespacedKey killProgressKey;
     private final Map<UUID, Map<String, Long>> cooldowns = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastPassive = new ConcurrentHashMap<>();
 
@@ -36,6 +38,8 @@ public final class AbilityManager implements Listener {
         this.deathEnergy = plugin.getConfig().getInt("energy.loss-on-death", 1);
         this.relicKey = new NamespacedKey(plugin, "relic");
         this.energyKey = new NamespacedKey(plugin, "energy");
+        this.levelKey = new NamespacedKey(plugin, "relic_level");
+        this.killProgressKey = new NamespacedKey(plugin, "relic_kill_progress");
         new BukkitRunnable() {
             @Override public void run() {
                 for (Player player : Bukkit.getOnlinePlayers()) {
@@ -109,7 +113,8 @@ public final class AbilityManager implements Listener {
             return;
         }
 
-        double strength = 0.35 + (energy / 10.0) * 0.65;
+        int level = p.getPersistentDataContainer().getOrDefault(levelKey, PersistentDataType.INTEGER, 1);
+        double strength = (0.35 + (energy / 10.0) * 0.65) * (1.0 + (level - 1) * 0.20);
         setEnergy(p, energy - cost);
         long cooldown = plugin.getConfig().getLong("cooldowns." + slot, slot.equals("ultimate") ? 120L : slot.equals("ability2") ? 22L : 10L) * 1000L;
         cooldowns.computeIfAbsent(p.getUniqueId(), ignored -> new ConcurrentHashMap<>()).put(key, now + cooldown);
@@ -383,6 +388,16 @@ public final class AbilityManager implements Listener {
         setEnergy(dead, Math.max(0, getEnergy(dead) - deathEnergy));
         Player killer = dead.getKiller();
         if (killer != null && !killer.getUniqueId().equals(dead.getUniqueId())) {
+            int progress = killer.getPersistentDataContainer().getOrDefault(killProgressKey, PersistentDataType.INTEGER, 0) + 1;
+            int level = killer.getPersistentDataContainer().getOrDefault(levelKey, PersistentDataType.INTEGER, 1);
+            if (progress >= 5 && level < 3) {
+                progress = 0;
+                level++;
+                killer.getPersistentDataContainer().set(levelKey, PersistentDataType.INTEGER, level);
+                updateRelicLore(killer, level);
+                killer.sendMessage(ChatColor.GOLD + "RELIC LEVEL UP! " + ChatColor.YELLOW + "Your relic is now level " + level + "/3.");
+            }
+            killer.getPersistentDataContainer().set(killProgressKey, PersistentDataType.INTEGER, progress);
             setEnergy(killer, Math.min(maxEnergy, getEnergy(killer) + killEnergy));
             killer.sendMessage(ChatColor.AQUA + "+1 energy for a player kill. "
                 + getEnergy(killer) + "/" + maxEnergy);
@@ -444,6 +459,32 @@ public final class AbilityManager implements Listener {
                     target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 30, 0));
             }
             default -> { }
+        }
+    }
+
+    private void updateRelicLore(Player player, int level) {
+        String relic = getRelic(player);
+        if (relic == null) return;
+        String rarity = switch (relic.toLowerCase(Locale.ROOT)) {
+            case "bloodbound heart", "voidwalker", "cinderheart" -> ChatColor.BLUE + "RARE";
+            case "umbracrown", "stormcall", "verdant oath" -> ChatColor.DARK_PURPLE + "EPIC";
+            case "frostwake", "tempest core", "dawnspire" -> ChatColor.GOLD + "LEGENDARY";
+            case "chronoshard" -> ChatColor.RED + "MYTHIC";
+            default -> "UNKNOWN";
+        };
+        for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
+            ItemStack item = player.getInventory().getItem(slot);
+            if (isRelicItem(item) && relic.equals(itemRelic(item))) {
+                var meta = item.getItemMeta();
+                meta.setLore(RelicLore.lines(relic, rarity, level));
+                item.setItemMeta(meta);
+            }
+        }
+        ItemStack offhand = player.getInventory().getItemInOffHand();
+        if (isRelicItem(offhand) && relic.equals(itemRelic(offhand))) {
+            var meta = offhand.getItemMeta();
+            meta.setLore(RelicLore.lines(relic, rarity, level));
+            offhand.setItemMeta(meta);
         }
     }
 
