@@ -59,6 +59,7 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
         relicKey = new NamespacedKey(this, "relic");
         luckKey = new NamespacedKey(this, "luck");
         assignedKey = new NamespacedKey(this, "assigned");
+        saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new AbilityManager(this), this);
         Objects.requireNonNull(getCommand("relic")).setExecutor(this);
