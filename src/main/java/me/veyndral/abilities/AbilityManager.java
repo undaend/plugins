@@ -149,9 +149,13 @@ public final class AbilityManager implements Listener {
     }
 
     private List<LivingEntity> targets(Player p, double radius) {
+        double radiusSquared = radius * radius;
         return p.getNearbyEntities(radius, radius, radius).stream()
             .filter(e -> e instanceof LivingEntity && e != p)
-            .map(e -> (LivingEntity)e).toList();
+            .map(e -> (LivingEntity) e)
+            .filter(e -> e.isValid() && !e.isDead() && !(e instanceof ArmorStand))
+            .filter(e -> e.getLocation().distanceSquared(p.getLocation()) <= radiusSquared)
+            .toList();
     }
 
     private void hitNearby(Player p, double radius, double damage, PotionEffectType effect, int duration, int amp) {
@@ -379,7 +383,7 @@ public final class AbilityManager implements Listener {
     private void applyPassive(Player p, String relic) {
         long now = System.currentTimeMillis();
         long last = lastPassive.getOrDefault(p.getUniqueId(), 0L);
-        if (now - last < 4000L) return;
+        if (now - last < 2000L) return;
         lastPassive.put(p.getUniqueId(), now);
         switch (relic.toLowerCase(Locale.ROOT)) {
             case "bloodbound heart" -> { if (p.getHealth() <= p.getMaxHealth() * .5) effect(p, PotionEffectType.RESISTANCE, 60, 0); }
@@ -398,6 +402,8 @@ public final class AbilityManager implements Listener {
     @EventHandler
     public void onPlayerDeath(PlayerDeathEvent event) {
         Player dead = event.getEntity();
+        // Relics are soulbound: they stay with their owner and never become loot.
+        event.getDrops().removeIf(this::isRelicItem);
         setEnergy(dead, Math.max(0, getEnergy(dead) - deathEnergy));
         Player killer = dead.getKiller();
         if (killer != null && !killer.getUniqueId().equals(dead.getUniqueId())) {
@@ -441,9 +447,7 @@ public final class AbilityManager implements Listener {
         // but never shift it into containers, trading menus, or another inventory.
         if (!(event.getWhoClicked() instanceof Player player)
                 || event.isShiftClick()
-                || (event.getClick() != ClickType.SWAP_OFFHAND
-                    && event.getSlot() != 40
-                    && event.getClickedInventory() != player.getInventory())) {
+                || event.getClickedInventory() != player.getInventory()) {
             event.setCancelled(true);
         }
     }
