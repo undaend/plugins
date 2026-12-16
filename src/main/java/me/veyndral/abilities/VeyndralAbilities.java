@@ -160,11 +160,7 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
         ItemMeta meta = item.getItemMeta();
         meta.setDisplayName(relic.rarity().color + "" + ChatColor.BOLD + relic.name());
         meta.setItemModel(new NamespacedKey("veyndral", "relic/" + relic.modelKey()));
-        meta.setLore(List.of(
-            ChatColor.GRAY + "Veyndral Relic",
-            ChatColor.GRAY + "Rarity: " + relic.rarity().color + relic.rarity().name(),
-            ChatColor.DARK_GRAY + "Assigned permanently on first join"
-        ));
+        meta.setLore(RelicLore.lines(relic.name(), relic.rarity().color + relic.rarity().name(), 1));
         meta.getPersistentDataContainer().set(
             relicKey, PersistentDataType.STRING, relic.name());
         item.setItemMeta(meta);
@@ -224,8 +220,9 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
                     ItemMeta meta = icon.getItemMeta();
                     meta.setDisplayName(relic.rarity().color + relic.name());
                     meta.setItemModel(new NamespacedKey("veyndral", "relic/" + relic.modelKey()));
-                    meta.setLore(List.of(ChatColor.GRAY + "Rarity: " + relic.rarity().name(),
-                        ChatColor.GRAY + "Your permanent relic."));
+                    int level = player.getPersistentDataContainer().getOrDefault(
+                        new NamespacedKey(this, "relic_level"), PersistentDataType.INTEGER, 1);
+                    meta.setLore(RelicLore.lines(relic.name(), relic.rarity().color + relic.rarity().name(), level));
                     icon.setItemMeta(meta);
                     menu.setItem(11, icon);
                 });
