@@ -10,25 +10,25 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Set up Java 21
+      - name: Set up Java 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.14"
+          gradle-version: "9.2.1"
       - name: Build plugin
         run: gradle build
-      - name: Package Veyndral resource pack
+      - name: Package Veyndral Java resource pack
         run: |
           cd resource-pack
-          zip -r ../Veyndral-Relics-Resource-Pack.zip .
-      - name: Upload plugin and resource pack
+          zip -r ../Veyndral-Java-26.3-Resource-Pack.zip .
+      - name: Upload plugin and Java resource pack
         uses: actions/upload-artifact@v4
         with:
-          name: Veyndral-Release
+          name: Veyndral-26.3-Release
           path: |
             build/libs/*.jar
-            Veyndral-Relics-Resource-Pack.zip
+            Veyndral-Java-26.3-Resource-Pack.zip
