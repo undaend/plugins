@@ -5,6 +5,9 @@ import java.util.List;
 public final class RelicLore {
  private RelicLore() {}
  public static List<String> lines(String r, String rarity, int level) {
+  return lines(r, rarity, level, 0);
+ }
+ public static List<String> lines(String r, String rarity, int level, int kills) {
   List<String> l=new ArrayList<>();
   l.add(ChatColor.GRAY+"Veyndral Relic");
   l.add(ChatColor.GRAY+"Rarity: "+rarity);
@@ -14,8 +17,12 @@ public final class RelicLore {
   l.add(ChatColor.AQUA+"RIGHT-CLICK - ABILITY I: "+ChatColor.GRAY+ability(r,1));
   l.add(ChatColor.AQUA+"F / OFFHAND - ABILITY II: "+ChatColor.GRAY+ability(r,2));
   l.add(ChatColor.LIGHT_PURPLE+"SHIFT + F / SHIFT + RIGHT-CLICK - ULTIMATE: "+ChatColor.GRAY+ability(r,3));
-  l.add(ChatColor.GREEN+"Level up: "+ChatColor.GRAY+"5 player kills per level.");
-  l.add(ChatColor.GRAY+"Higher levels increase ability strength.");
+  if (level < 3) {
+   l.add(ChatColor.GREEN+"Level progress: "+ChatColor.GRAY+kills+"/5 player kills.");
+   l.add(ChatColor.GRAY+"Next level increases ability strength by 20%.");
+  } else {
+   l.add(ChatColor.GOLD+"MAX LEVEL REACHED");
+  }
   return l;
  }
  private static String passive(String r) {

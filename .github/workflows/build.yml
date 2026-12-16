@@ -21,8 +21,14 @@ jobs:
           gradle-version: "8.14"
       - name: Build plugin
         run: gradle build
-      - name: Upload plugin JAR
+      - name: Package Veyndral resource pack
+        run: |
+          cd resource-pack
+          zip -r ../Veyndral-Relics-Resource-Pack.zip .
+      - name: Upload plugin and resource pack
         uses: actions/upload-artifact@v4
         with:
-          name: VeyndralAbilities
-          path: build/libs/*.jar
+          name: Veyndral-Release
+          path: |
+            build/libs/*.jar
+            Veyndral-Relics-Resource-Pack.zip

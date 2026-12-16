@@ -185,6 +185,21 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
             player.getPersistentDataContainer().remove(assignedKey);
             player.getPersistentDataContainer().remove(relicKey);
             player.getPersistentDataContainer().remove(luckKey);
+            player.getPersistentDataContainer().remove(new NamespacedKey(this, "relic_level"));
+            player.getPersistentDataContainer().remove(new NamespacedKey(this, "relic_kill_progress"));
+            player.getPersistentDataContainer().remove(new NamespacedKey(this, "energy"));
+            for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
+                ItemStack oldItem = player.getInventory().getItem(slot);
+                if (oldItem != null && oldItem.hasItemMeta()
+                        && oldItem.getItemMeta().getPersistentDataContainer().has(relicKey, PersistentDataType.STRING)) {
+                    player.getInventory().setItem(slot, null);
+                }
+            }
+            ItemStack oldOffhand = player.getInventory().getItemInOffHand();
+            if (oldOffhand != null && oldOffhand.hasItemMeta()
+                    && oldOffhand.getItemMeta().getPersistentDataContainer().has(relicKey, PersistentDataType.STRING)) {
+                player.getInventory().setItemInOffHand(null);
+            }
             player.sendMessage(ChatColor.YELLOW
                 + "Your relic assignment was reset. Starting a fresh roll...");
             startRelicRoll(player);
@@ -222,7 +237,9 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
                     meta.setItemModel(new NamespacedKey("veyndral", "relic/" + relic.modelKey()));
                     int level = player.getPersistentDataContainer().getOrDefault(
                         new NamespacedKey(this, "relic_level"), PersistentDataType.INTEGER, 1);
-                    meta.setLore(RelicLore.lines(relic.name(), relic.rarity().color + relic.rarity().name(), level));
+                    int progress = player.getPersistentDataContainer().getOrDefault(
+                        new NamespacedKey(this, "relic_kill_progress"), PersistentDataType.INTEGER, 0);
+                    meta.setLore(RelicLore.lines(relic.name(), relic.rarity().color + relic.rarity().name(), level, progress));
                     icon.setItemMeta(meta);
                     menu.setItem(11, icon);
                 });

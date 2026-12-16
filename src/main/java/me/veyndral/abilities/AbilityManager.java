@@ -79,7 +79,7 @@ public final class AbilityManager implements Listener {
     @EventHandler
     public void onUse(PlayerInteractEvent event) {
         if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
-        if (event.getHand() == null) return;
+        if (event.getHand() != EquipmentSlot.HAND) return;
         ItemStack item = event.getItem();
         if (!isRelicItem(item)) return;
         Player player = event.getPlayer();
@@ -88,11 +88,7 @@ public final class AbilityManager implements Listener {
         event.setCancelled(true);
 
         if (player.isSneaking()) {
-            if (getEnergy(player) >= maxEnergy) {
-                activate(player, relic, "ultimate");
-            } else {
-                activate(player, relic, "ability2");
-            }
+            activate(player, relic, "ultimate");
         } else {
             activate(player, relic, "ability1");
         }
@@ -388,16 +384,19 @@ public final class AbilityManager implements Listener {
         setEnergy(dead, Math.max(0, getEnergy(dead) - deathEnergy));
         Player killer = dead.getKiller();
         if (killer != null && !killer.getUniqueId().equals(dead.getUniqueId())) {
-            int progress = killer.getPersistentDataContainer().getOrDefault(killProgressKey, PersistentDataType.INTEGER, 0) + 1;
             int level = killer.getPersistentDataContainer().getOrDefault(levelKey, PersistentDataType.INTEGER, 1);
-            if (progress >= 5 && level < 3) {
-                progress = 0;
-                level++;
-                killer.getPersistentDataContainer().set(levelKey, PersistentDataType.INTEGER, level);
-                updateRelicLore(killer, level);
-                killer.sendMessage(ChatColor.GOLD + "RELIC LEVEL UP! " + ChatColor.YELLOW + "Your relic is now level " + level + "/3.");
+            int progress = killer.getPersistentDataContainer().getOrDefault(killProgressKey, PersistentDataType.INTEGER, 0);
+            if (getRelic(killer) != null && level < 3) {
+                progress++;
+                if (progress >= 5) {
+                    progress = 0;
+                    level++;
+                    killer.getPersistentDataContainer().set(levelKey, PersistentDataType.INTEGER, level);
+                    killer.sendMessage(ChatColor.GOLD + "RELIC LEVEL UP! " + ChatColor.YELLOW + "Your relic is now level " + level + "/3.");
+                }
+                killer.getPersistentDataContainer().set(killProgressKey, PersistentDataType.INTEGER, progress);
+                updateRelicLore(killer, level, progress);
             }
-            killer.getPersistentDataContainer().set(killProgressKey, PersistentDataType.INTEGER, progress);
             setEnergy(killer, Math.min(maxEnergy, getEnergy(killer) + killEnergy));
             killer.sendMessage(ChatColor.AQUA + "+1 energy for a player kill. "
                 + getEnergy(killer) + "/" + maxEnergy);
@@ -414,6 +413,10 @@ public final class AbilityManager implements Listener {
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
+        if (ChatColor.stripColor(event.getView().getTitle()).equals("Your Relic")) {
+            event.setCancelled(true);
+            return;
+        }
         boolean hasRelic = isRelicItem(event.getCurrentItem()) || isRelicItem(event.getCursor());
         if (!hasRelic) return;
 
@@ -435,10 +438,12 @@ public final class AbilityManager implements Listener {
 
     @EventHandler
     public void onSwap(PlayerSwapHandItemsEvent event) {
-        ItemStack offhand = event.getOffHandItem();
-        if (!isRelicItem(offhand)) return;
         Player player = event.getPlayer();
-        String relic = itemRelic(offhand);
+        ItemStack mainHand = event.getMainHandItem();
+        ItemStack offhand = event.getOffHandItem();
+        ItemStack relicItem = isRelicItem(mainHand) ? mainHand : isRelicItem(offhand) ? offhand : null;
+        if (relicItem == null) return;
+        String relic = itemRelic(relicItem);
         if (relic == null || !relic.equals(getRelic(player))) return;
         event.setCancelled(true);
         if (player.isSneaking()) activate(player, relic, "ultimate");
@@ -462,7 +467,7 @@ public final class AbilityManager implements Listener {
         }
     }
 
-    private void updateRelicLore(Player player, int level) {
+    private void updateRelicLore(Player player, int level, int progress) {
         String relic = getRelic(player);
         if (relic == null) return;
         String rarity = switch (relic.toLowerCase(Locale.ROOT)) {
@@ -476,7 +481,7 @@ public final class AbilityManager implements Listener {
             ItemStack item = player.getInventory().getItem(slot);
             if (isRelicItem(item) && relic.equals(itemRelic(item))) {
                 var meta = item.getItemMeta();
-                meta.setLore(RelicLore.lines(relic, rarity, level));
+                meta.setLore(RelicLore.lines(relic, rarity, level, progress));
                 item.setItemMeta(meta);
             }
         }
