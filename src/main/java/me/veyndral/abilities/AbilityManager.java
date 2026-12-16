@@ -380,10 +380,17 @@ public final class AbilityManager implements Listener {
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
-        if (isRelicItem(event.getCurrentItem()) || isRelicItem(event.getCursor())) {
-            if (event.getClick() != ClickType.SWAP_OFFHAND && event.getSlot() != 40) {
-                event.setCancelled(true);
-            }
+        boolean hasRelic = isRelicItem(event.getCurrentItem()) || isRelicItem(event.getCursor());
+        if (!hasRelic) return;
+
+        // Let players arrange their own relic and move it to the offhand,
+        // but never shift it into containers, trading menus, or another inventory.
+        if (!(event.getWhoClicked() instanceof Player player)
+                || event.isShiftClick()
+                || (event.getClick() != ClickType.SWAP_OFFHAND
+                    && event.getSlot() != 40
+                    && event.getClickedInventory() != player.getInventory())) {
+            event.setCancelled(true);
         }
     }
 
