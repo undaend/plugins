@@ -3,8 +3,8 @@
   "textures": {
     "cover": "minecraft:block/packed_ice",
     "pages": "minecraft:block/quartz_block_side",
-    "trim": "minecraft:block/light_blue_ice",
-    "sigil": "minecraft:item/packed_ice"
+    "trim": "minecraft:block/blue_ice",
+    "sigil": "minecraft:block/packed_ice"
   },
   "elements": [
     {
