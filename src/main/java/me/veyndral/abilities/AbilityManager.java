@@ -165,17 +165,28 @@ public final class AbilityManager implements Listener {
             .toList();
     }
 
+    private double scaledDamage(double damage) {
+        return damage * Math.max(0.0, plugin.getConfig().getDouble("abilities.damage-multiplier", 1.0));
+    }
+
+    private int scaledDuration(int duration) {
+        return Math.max(1, (int) (duration * Math.max(0.0,
+            plugin.getConfig().getDouble("abilities.duration-multiplier", 1.0))));
+    }
+
+    private void targetEffect(LivingEntity target, PotionEffectType type, int duration, int amp) {
+        target.addPotionEffect(new PotionEffect(type, scaledDuration(duration), amp));
+    }
+
     private void hitNearby(Player p, double radius, double damage, PotionEffectType effect, int duration, int amp) {
         for (LivingEntity e : targets(p, radius)) {
-            e.damage(damage * Math.max(0.0, plugin.getConfig().getDouble("abilities.damage-multiplier", 1.0)), p);
-            if (effect != null) e.addPotionEffect(new PotionEffect(effect, duration, amp));
+            e.damage(scaledDamage(damage), p);
+            if (effect != null) targetEffect(e, effect, duration, amp);
         }
     }
 
     private void effect(Player p, PotionEffectType type, int duration, int amp) {
-        int scaledDuration = Math.max(1, (int) (duration * Math.max(0.0,
-            plugin.getConfig().getDouble("abilities.duration-multiplier", 1.0))));
-        p.addPotionEffect(new PotionEffect(type, scaledDuration, amp, true, true, true));
+        p.addPotionEffect(new PotionEffect(type, scaledDuration(duration), amp, true, true, true));
     }
 
     private void particles(Player p, Particle particle, int count, double spread) {
@@ -226,7 +237,7 @@ public final class AbilityManager implements Listener {
     private void cinderheart(Player p, String slot, double s) {
         if (slot.equals("ability1")) {
             hitNearby(p, 5, 4 * s, null, 0, 0);
-            for (LivingEntity e : targets(p, 5)) e.setFireTicks((int)(60 * s));
+            for (LivingEntity e : targets(p, 5)) e.setFireTicks(scaledDuration((int)(60 * s)));
             effect(p, PotionEffectType.FIRE_RESISTANCE, 160, 0);
             particles(p, Particle.FLAME, 50, 2);
         } else if (slot.equals("ability2")) {
@@ -236,7 +247,7 @@ public final class AbilityManager implements Listener {
             particles(p, Particle.LAVA, 35, 1.5);
         } else {
             hitNearby(p, 8, 9 * s, null, 0, 0);
-            for (LivingEntity e : targets(p, 8)) e.setFireTicks((int)(100 * s));
+            for (LivingEntity e : targets(p, 8)) e.setFireTicks(scaledDuration((int)(100 * s)));
             effect(p, PotionEffectType.FIRE_RESISTANCE, 300, 0);
             particles(p, Particle.FLAME, 140, 3.5);
         }
@@ -249,11 +260,11 @@ public final class AbilityManager implements Listener {
             effect(p, PotionEffectType.SPEED, 100, 1);
             particles(p, Particle.SMOKE, 40, 1.5);
         } else if (slot.equals("ability2")) {
-            for (LivingEntity e : targets(p, 8)) e.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, (int)(60*s), 0));
+            for (LivingEntity e : targets(p, 8)) targetEffect(e, PotionEffectType.BLINDNESS, (int)(60*s), 0);
             particles(p, Particle.ASH, 70, 2.5);
         } else {
             hitNearby(p, 9, 6 * s, PotionEffectType.WITHER, 100, 0);
-            for (LivingEntity e : targets(p, 9)) e.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 100, 0));
+            for (LivingEntity e : targets(p, 9)) targetEffect(e, PotionEffectType.DARKNESS, 100, 0);
             effect(p, PotionEffectType.RESISTANCE, 180, 1);
             particles(p, Particle.SOUL, 130, 3.5);
         }
@@ -265,7 +276,7 @@ public final class AbilityManager implements Listener {
             Entity aimed = p.getTargetEntity(18);
             if (aimed instanceof LivingEntity target) {
                 p.getWorld().strikeLightningEffect(target.getLocation());
-                target.damage(5 * s, p);
+                target.damage(scaledDamage(5 * s), p);
             } else particles(p, Particle.ELECTRIC_SPARK, 45, 1.5);
         } else if (slot.equals("ability2")) {
             hitNearby(p, 5, 5 * s, null, 0, 0);
@@ -274,7 +285,7 @@ public final class AbilityManager implements Listener {
         } else {
             for (LivingEntity e : targets(p, 10)) {
                 p.getWorld().strikeLightningEffect(e.getLocation());
-                e.damage(8 * s, p);
+                e.damage(scaledDamage(8 * s), p);
             }
             effect(p, PotionEffectType.SPEED, 180, 1);
             particles(p, Particle.ELECTRIC_SPARK, 150, 4);
@@ -290,15 +301,15 @@ public final class AbilityManager implements Listener {
         } else if (slot.equals("ability2")) {
             for (Player ally : p.getWorld().getPlayers()) {
                 if (ally.getLocation().distanceSquared(p.getLocation()) <= 100) {
-                    ally.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, (int)(100*s), 0));
+                    targetEffect(ally, PotionEffectType.REGENERATION, (int)(100*s), 0);
                 }
             }
             particles(p, Particle.COMPOSTER, 80, 2.5);
         } else {
             for (Player ally : p.getWorld().getPlayers()) {
                 if (ally.getLocation().distanceSquared(p.getLocation()) <= 225) {
-                    ally.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, (int)(220*s), 1));
-                    ally.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, (int)(180*s), 0));
+                    targetEffect(ally, PotionEffectType.REGENERATION, (int)(220*s), 1);
+                    targetEffect(ally, PotionEffectType.RESISTANCE, (int)(180*s), 0);
                 }
             }
             hitNearby(p, 6, 5*s, PotionEffectType.SLOWNESS, 80, 0);
@@ -309,7 +320,7 @@ public final class AbilityManager implements Listener {
 
     private void frostwake(Player p, String slot, double s) {
         if (slot.equals("ability1")) {
-            for (LivingEntity e : targets(p, 7)) e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, (int)(100*s), 3));
+            for (LivingEntity e : targets(p, 7)) targetEffect(e, PotionEffectType.SLOWNESS, (int)(100*s), 3);
             particles(p, Particle.SNOWFLAKE, 55, 2);
         } else if (slot.equals("ability2")) {
             hitNearby(p, 5, 5*s, PotionEffectType.SLOWNESS, 120, 2);
@@ -335,7 +346,7 @@ public final class AbilityManager implements Listener {
         } else {
             for (LivingEntity e : targets(p, 10)) {
                 e.setVelocity(e.getLocation().toVector().subtract(p.getLocation().toVector()).normalize().multiply(2.3*s).setY(1.2*s));
-                e.damage(6*s, p);
+                e.damage(scaledDamage(6*s), p);
             }
             effect(p, PotionEffectType.SPEED, 180, 2);
             particles(p, Particle.GUST, 130, 4);
@@ -375,12 +386,12 @@ public final class AbilityManager implements Listener {
             particles(p, Particle.REVERSE_PORTAL, 45, 1.4);
         } else if (slot.equals("ability2")) {
             for (LivingEntity e : targets(p, 8))
-                e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, (int)(100*s), 3));
+                targetEffect(e, PotionEffectType.SLOWNESS, (int)(100*s), 3);
             particles(p, Particle.END_ROD, 70, 2.5);
         } else {
             for (LivingEntity e : targets(p, 10)) {
-                e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, (int)(180*s), 4));
-                e.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, (int)(180*s), 1));
+                targetEffect(e, PotionEffectType.SLOWNESS, (int)(180*s), 4);
+                targetEffect(e, PotionEffectType.WEAKNESS, (int)(180*s), 1);
             }
             effect(p, PotionEffectType.SPEED, 180, 2);
             effect(p, PotionEffectType.RESISTANCE, 180, 1);
@@ -430,7 +441,7 @@ public final class AbilityManager implements Listener {
                     progress = 0;
                     level = Math.min(maxLevel, level + 1);
                     killer.getPersistentDataContainer().set(levelKey, PersistentDataType.INTEGER, level);
-                    killer.sendMessage(ChatColor.GOLD + "RELIC LEVEL UP! " + ChatColor.YELLOW + "Your relic is now level " + level + "/3.");
+                    killer.sendMessage(ChatColor.GOLD + "RELIC LEVEL UP! " + ChatColor.YELLOW + "Your relic is now level " + level + "/" + maxLevel + ".");
                 }
                 killer.getPersistentDataContainer().set(killProgressKey, PersistentDataType.INTEGER, progress);
                 updateRelicLore(killer, level, progress);
@@ -504,14 +515,16 @@ public final class AbilityManager implements Listener {
     public void onRelicDamage(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player player)) return;
         String relic = getRelic(player);
-        if (relic == null) return;
+        if (relic == null || !plugin.getConfig().getBoolean("passives.enabled", true)
+                || !plugin.getConfig().getBoolean("passives.relics."
+                    + relic.toLowerCase(Locale.ROOT).replace(' ', '-'), true)) return;
         // Small thematic passive damage bonus, scaled by stored energy.
         double scale = 0.5 + getEnergy(player) / 200.0;
         switch (relic.toLowerCase(Locale.ROOT)) {
             case "bloodbound heart", "cinderheart", "stormcall" -> event.setDamage(event.getDamage() + 0.5 * scale);
             case "frostwake", "umbracrown" -> {
                 if (event.getEntity() instanceof LivingEntity target)
-                    target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 30, 0));
+                    targetEffect(target, PotionEffectType.SLOWNESS, 30, 0);
             }
             default -> { }
         }
@@ -541,7 +554,10 @@ public final class AbilityManager implements Listener {
         ItemStack offhand = player.getInventory().getItemInOffHand();
         if (isRelicItem(offhand) && relic.equals(itemRelic(offhand))) {
             var meta = offhand.getItemMeta();
-            meta.setLore(RelicLore.lines(relic, rarity, level, progress));
+            meta.setLore(RelicLore.lines(relic, rarity, level, progress,
+                plugin.getConfig().getInt("progression.max-level", 3),
+                plugin.getConfig().getInt("progression.kills-per-level", 5),
+                plugin.getConfig().getDouble("progression.ability-strength-per-level", 0.20)));
             offhand.setItemMeta(meta);
         }
     }

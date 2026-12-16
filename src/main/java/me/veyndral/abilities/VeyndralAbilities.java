@@ -270,11 +270,11 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
         ItemStack progressItem = new ItemStack(Material.EXPERIENCE_BOTTLE);
         ItemMeta progressMeta = progressItem.getItemMeta();
         progressMeta.setDisplayName(ChatColor.GOLD + "Relic progression");
-        progressMeta.setLore(level >= 3
-            ? List.of(ChatColor.YELLOW + "Level " + level + "/"
-                    + getConfig().getInt("progression.max-level", 3),
+        int configuredMaxLevel = Math.max(1, getConfig().getInt("progression.max-level", 3));
+        progressMeta.setLore(level >= configuredMaxLevel
+            ? List.of(ChatColor.YELLOW + "Level " + level + "/" + configuredMaxLevel,
                 ChatColor.GRAY + "Your relic has reached its maximum level.")
-            : List.of(ChatColor.YELLOW + "Level " + level + "/3",
+            : List.of(ChatColor.YELLOW + "Level " + level + "/" + configuredMaxLevel,
                 ChatColor.GRAY + "Progress: " + progress + "/"
                     + getConfig().getInt("progression.kills-per-level", 5) + " player kills",
                 ChatColor.GRAY + "Each level increases ability strength by "
