@@ -19,7 +19,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class AbilityManager implements Listener {
-    private static final int MAX_ENERGY = 100;
+    private static final int MAX_ENERGY = 10;
     private final VeyndralAbilities plugin;
     private final NamespacedKey relicKey;
     private final NamespacedKey energyKey;
@@ -36,7 +36,7 @@ public final class AbilityManager implements Listener {
                     String relic = getRelic(player);
                     if (relic == null) continue;
                     int energy = getEnergy(player);
-                    if (energy < MAX_ENERGY) setEnergy(player, Math.min(MAX_ENERGY, energy + 2));
+                    if (energy > MAX_ENERGY) setEnergy(player, MAX_ENERGY);
                     applyPassive(player, relic);
                 }
             }
@@ -48,7 +48,7 @@ public final class AbilityManager implements Listener {
     }
 
     private int getEnergy(Player player) {
-        return player.getPersistentDataContainer().getOrDefault(energyKey, PersistentDataType.INTEGER, MAX_ENERGY);
+        return player.getPersistentDataContainer().getOrDefault(energyKey, PersistentDataType.INTEGER, 10);
     }
 
     private void setEnergy(Player player, int value) {
@@ -90,7 +90,7 @@ public final class AbilityManager implements Listener {
 
     private void activate(Player p, String relic, String slot) {
         int energy = getEnergy(p);
-        int cost = slot.equals("ultimate") ? 100 : slot.equals("ability2") ? 35 : 20;
+        int cost = slot.equals("ultimate") ? 10 : slot.equals("ability2") ? 4 : 2;
         if (energy < cost) {
             p.sendMessage(ChatColor.RED + "Not enough energy. " + energy + "/" + MAX_ENERGY);
             return;
@@ -103,7 +103,7 @@ public final class AbilityManager implements Listener {
             return;
         }
 
-        double strength = 0.35 + (energy / 100.0) * 0.65;
+        double strength = 0.35 + (energy / 10.0) * 0.65;
         setEnergy(p, energy - cost);
         long cooldown = slot.equals("ultimate") ? 120_000L : slot.equals("ability2") ? 22_000L : 10_000L;
         cooldowns.computeIfAbsent(p.getUniqueId(), ignored -> new ConcurrentHashMap<>()).put(key, now + cooldown);
@@ -368,6 +368,18 @@ public final class AbilityManager implements Listener {
             case "tempest core" -> { if (p.isOnGround()) effect(p, PotionEffectType.JUMP_BOOST, 60, 0); }
             case "dawnspire" -> { if (p.getHealth() < p.getMaxHealth() * .3) effect(p, PotionEffectType.ABSORPTION, 60, 0); }
             case "chronoshard" -> effect(p, PotionEffectType.HASTE, 60, 0);
+        }
+    }
+
+    @EventHandler
+    public void onPlayerDeath(PlayerDeathEvent event) {
+        Player dead = event.getEntity();
+        setEnergy(dead, Math.max(0, getEnergy(dead) - 1));
+        Player killer = dead.getKiller();
+        if (killer != null && !killer.getUniqueId().equals(dead.getUniqueId())) {
+            setEnergy(killer, Math.min(MAX_ENERGY, getEnergy(killer) + 1));
+            killer.sendMessage(ChatColor.AQUA + "+1 energy for a player kill. "
+                + getEnergy(killer) + "/" + MAX_ENERGY);
         }
     }
 
