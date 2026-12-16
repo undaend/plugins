@@ -79,19 +79,22 @@ public final class AbilityManager implements Listener {
     @EventHandler
     public void onUse(PlayerInteractEvent event) {
         if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        // Handle the main-hand interaction once. If the relic is in the offhand,
+        // the main-hand click still activates it instead of silently doing nothing.
         if (event.getHand() != EquipmentSlot.HAND) return;
-        ItemStack item = event.getItem();
-        if (!isRelicItem(item)) return;
+
         Player player = event.getPlayer();
+        ItemStack item = player.getInventory().getItemInMainHand();
+        if (!isRelicItem(item)) {
+            item = player.getInventory().getItemInOffHand();
+        }
+        if (!isRelicItem(item)) return;
+
         String relic = itemRelic(item);
         if (relic == null || !relic.equals(getRelic(player))) return;
-        event.setCancelled(true);
 
-        if (player.isSneaking()) {
-            activate(player, relic, "ultimate");
-        } else {
-            activate(player, relic, "ability1");
-        }
+        event.setCancelled(true);
+        activate(player, relic, player.isSneaking() ? "ultimate" : "ability1");
     }
 
     private void activate(Player p, String relic, String slot) {
