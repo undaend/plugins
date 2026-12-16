@@ -16,6 +16,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.Arrays;
 import java.util.List;
@@ -58,6 +59,7 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
         luckKey = new NamespacedKey(this, "luck");
         assignedKey = new NamespacedKey(this, "assigned");
         getServer().getPluginManager().registerEvents(this, this);
+        Objects.requireNonNull(getCommand("relic")).setExecutor(this);
         getLogger().info("VeyndralAbilities enabled.");
     }
 
@@ -70,27 +72,54 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
             return;
         }
 
-        int luck = random.nextInt(101); // 0 through 100 inclusive
-        player.getPersistentDataContainer().set(luckKey, PersistentDataType.INTEGER, luck);
+        startRelicRoll(player);
+    }
 
-        Relic relic = rollRelic(luck);
-        giveRelic(player, relic);
+    private void startRelicRoll(Player player) {
+        new BukkitRunnable() {
+            private int ticks = 0;
+            private final int duration = 32;
 
-        player.getPersistentDataContainer().set(
-            assignedKey, PersistentDataType.BYTE, (byte) 1);
+            @Override
+            public void run() {
+                if (!player.isOnline()) {
+                    cancel();
+                    return;
+                }
 
-        player.sendMessage(ChatColor.GOLD + "Your Veyndral Luck: "
-            + ChatColor.YELLOW + "+" + luck + "%");
-        player.sendTitle(ChatColor.GOLD + "RELIC AWAKENED",
-            relic.rarity().color + relic.name(), 10, 70, 20);
-        player.playSound(player.getLocation(),
-            Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+                Relic preview = relics.get(random.nextInt(relics.size()));
+                player.sendTitle(preview.rarity().color + preview.name(),
+                    ChatColor.GRAY + "Your relic is awakening...", 0, 5, 0);
+                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f,
+                    0.8f + Math.min(1.2f, ticks * 0.035f));
 
-        if (relic.rarity().ordinal() >= Rarity.EPIC.ordinal()) {
-            Bukkit.broadcastMessage(ChatColor.DARK_RED + "[VEY NDRAL] "
-                + ChatColor.YELLOW + player.getName() + ChatColor.GRAY
-                + " awakened " + relic.rarity().color + relic.name() + ChatColor.GRAY + "!");
-        }
+                ticks++;
+                if (ticks >= duration) {
+                    cancel();
+                    int luck = random.nextInt(101);
+                    player.getPersistentDataContainer().set(
+                        luckKey, PersistentDataType.INTEGER, luck);
+                    Relic chosen = rollRelic(luck);
+                    giveRelic(player, chosen);
+                    player.getPersistentDataContainer().set(
+                        assignedKey, PersistentDataType.BYTE, (byte) 1);
+
+                    player.sendMessage(ChatColor.GOLD + "Your Veyndral Luck: "
+                        + ChatColor.YELLOW + "+" + luck + "%");
+                    player.sendTitle(ChatColor.GOLD + "RELIC AWAKENED",
+                        chosen.rarity().color + chosen.name(), 10, 70, 20);
+                    player.playSound(player.getLocation(),
+                        Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+
+                    if (chosen.rarity().ordinal() >= Rarity.EPIC.ordinal()) {
+                        Bukkit.broadcastMessage(ChatColor.DARK_RED + "[VEY NDRAL] "
+                            + ChatColor.YELLOW + player.getName() + ChatColor.GRAY
+                            + " awakened " + chosen.rarity().color + chosen.name()
+                            + ChatColor.GRAY + "!");
+                    }
+                }
+            }
+        }.runTaskTimer(this, 0L, 3L);
     }
 
     // One roll only. Luck shifts the rarity weights; it never grants a second attempt.
@@ -144,6 +173,25 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
     @Override
     public boolean onCommand(CommandSender sender, Command command,
                              String label, String[] args) {
+        if (args.length > 0 && args[0].equalsIgnoreCase("reset")) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("Run this command in-game as an operator.");
+                return true;
+            }
+            if (!player.isOp()) {
+                player.sendMessage(ChatColor.RED + "You need operator permission to reset a relic.");
+                return true;
+            }
+
+            player.getPersistentDataContainer().remove(assignedKey);
+            player.getPersistentDataContainer().remove(relicKey);
+            player.getPersistentDataContainer().remove(luckKey);
+            player.sendMessage(ChatColor.YELLOW
+                + "Your relic assignment was reset. Starting a fresh roll...");
+            startRelicRoll(player);
+            return true;
+        }
+
         if (!(sender instanceof Player player)) {
             sender.sendMessage("This command can only be used in-game.");
             return true;
