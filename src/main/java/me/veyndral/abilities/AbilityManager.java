@@ -3,6 +3,7 @@ package me.veyndral.abilities;
 import org.bukkit.*;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.*;
@@ -224,8 +225,8 @@ public final class AbilityManager implements Listener {
 
     private void stormcall(Player p, String slot, double s) {
         if (slot.equals("ability1")) {
-            LivingEntity target = p.getTargetEntity(18);
-            if (target != null) {
+            Entity aimed = p.getTargetEntity(18);
+            if (aimed instanceof LivingEntity target) {
                 p.getWorld().strikeLightningEffect(target.getLocation());
                 target.damage(5 * s, p);
             } else particles(p, Particle.ELECTRIC_SPARK, 45, 1.5);
