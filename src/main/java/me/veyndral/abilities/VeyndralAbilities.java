@@ -71,10 +71,8 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
         Player player = event.getPlayer();
 
         // The assigned marker prevents rerolls on every later login.
-        if (player.getPersistentDataContainer().has(assignedKey, PersistentDataType.BYTE)) {
-            return;
-        }
-
+        if (player.getPersistentDataContainer().has(assignedKey, PersistentDataType.BYTE)) return;
+        if (!getConfig().getBoolean("general.assign-on-first-join", true)) return;
         startRelicRoll(player);
     }
 
@@ -90,7 +88,13 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
                     return;
                 }
 
-                Relic preview = relics.get(random.nextInt(relics.size()));
+                List<Relic> enabled = enabledRelics();
+                if (enabled.isEmpty()) {
+                    cancel();
+                    getLogger().severe("No relics are enabled in config.yml; roll cancelled.");
+                    return;
+                }
+                Relic preview = enabled.get(random.nextInt(enabled.size()));
                 player.sendTitle(preview.rarity().color + preview.name(),
                     ChatColor.GRAY + "Your relic is awakening...", 0, 5, 0);
                 player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f,
@@ -99,7 +103,8 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
                 ticks++;
                 if (ticks >= duration) {
                     cancel();
-                    int luck = random.nextInt(101);
+                    int maxLuck = Math.max(0, Math.min(10000, getConfig().getInt("luck.maximum", 100)));
+                    int luck = random.nextInt(maxLuck + 1);
                     player.getPersistentDataContainer().set(
                         luckKey, PersistentDataType.INTEGER, luck);
                     Relic chosen = rollRelic(luck);
@@ -114,7 +119,8 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
                     player.playSound(player.getLocation(),
                         Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
 
-                    if (chosen.rarity().ordinal() >= Rarity.EPIC.ordinal()) {
+                    if (getConfig().getBoolean("general.announce-epic-or-higher", true)
+                            && chosen.rarity().ordinal() >= Rarity.EPIC.ordinal()) {
                         Bukkit.broadcastMessage(ChatColor.DARK_RED + "[VEY NDRAL] "
                             + ChatColor.YELLOW + player.getName() + ChatColor.GRAY
                             + " awakened " + chosen.rarity().color + chosen.name()
@@ -125,31 +131,43 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
         }.runTaskTimer(this, 0L, 3L);
     }
 
-    // One roll only. Luck shifts the rarity weights; it never grants a second attempt.
-    private Relic rollRelic(int luck) {
-        double bonus = luck / 100.0;
-        double[] weights = {
-            60.0 * (1.0 - bonus * 0.70), // Rare
-            25.0 * (1.0 - bonus * 0.35), // Epic
-            10.0 * (1.0 + bonus * 1.50), // Legendary
-            5.0  * (1.0 + bonus * 2.00)  // Mythic
-        };
+    private List<Relic> enabledRelics() {
+        return relics.stream().filter(relic -> getConfig().getBoolean(
+            "relics.enabled." + relic.modelKey().replace('_', '-'), true)).toList();
+    }
 
-        double roll = random.nextDouble() * Arrays.stream(weights).sum();
+    // One weighted roll; disabled relics and empty rarity tiers are excluded.
+    private Relic rollRelic(int luck) {
+        List<Relic> enabled = enabledRelics();
+        if (enabled.isEmpty()) throw new IllegalStateException("No relics are enabled.");
+        double bonus = Math.max(0.0, Math.min(1.0, luck / 100.0));
+        double effectiveness = Math.max(0.0, getConfig().getDouble("luck.effectiveness", 1.0));
+        double[] base = {
+            getConfig().getDouble("rarity.weights.rare", 60.0),
+            getConfig().getDouble("rarity.weights.epic", 25.0),
+            getConfig().getDouble("rarity.weights.legendary", 10.0),
+            getConfig().getDouble("rarity.weights.mythic", 5.0)
+        };
+        double[] weights = new double[4];
+        for (int i = 0; i < weights.length; i++) {
+            String tierName = Rarity.values()[i].name().toLowerCase(Locale.ROOT);
+            double shift = getConfig().getDouble("rarity.luck-shift." + tierName, 0.0);
+            weights[i] = Math.max(0.0, base[i] * (1.0 + (i < 2 ? -1.0 : 1.0) * bonus * shift * effectiveness));
+            final int rarityIndex = i;
+            if (enabled.stream().noneMatch(r -> r.rarity().ordinal() == rarityIndex)) weights[i] = 0.0;
+        }
+        double total = Arrays.stream(weights).sum();
+        if (total <= 0.0) return enabled.get(random.nextInt(enabled.size()));
+        double roll = random.nextDouble() * total;
         int tier = weights.length - 1;
         for (int i = 0; i < weights.length; i++) {
             roll -= weights[i];
-            if (roll < 0) {
-                tier = i;
-                break;
-            }
+            if (roll < 0) { tier = i; break; }
         }
-
-        Rarity rarity = Rarity.values()[tier];
-        List<Relic> choices = relics.stream()
-            .filter(candidate -> candidate.rarity() == rarity)
-            .toList();
-        return choices.get(random.nextInt(choices.size()));
+        final int selectedTier = tier;
+        List<Relic> choices = enabled.stream().filter(r -> r.rarity().ordinal() == selectedTier).toList();
+        return choices.isEmpty() ? enabled.get(random.nextInt(enabled.size()))
+            : choices.get(random.nextInt(choices.size()));
     }
 
     private void giveRelic(Player player, Relic relic) {

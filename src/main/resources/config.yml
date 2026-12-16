@@ -1,15 +1,59 @@
-# VeyndralAbilities gameplay settings
+# VeyndralAbilities gameplay configuration
+general:
+  assign-on-first-join: true
+  announce-epic-or-higher: true
+luck:
+  maximum: 100
+  effectiveness: 1.0
+rarity:
+  weights: {rare: 60.0, epic: 25.0, legendary: 10.0, mythic: 5.0}
+  luck-shift: {rare: 0.70, epic: 0.35, legendary: 1.50, mythic: 2.00}
+relics:
+  enabled:
+    bloodbound-heart: true
+    voidwalker: true
+    cinderheart: true
+    umbracrown: true
+    stormcall: true
+    verdant-oath: true
+    frostwake: true
+    tempest-core: true
+    dawnspire: true
+    chronoshard: true
 energy:
   max: 10
   starting: 10
   gain-on-kill: 1
   loss-on-death: 1
-  costs:
-    ability1: 2
-    ability2: 4
-    ultimate: 10
-
+  costs: {ability1: 2, ability2: 4, ultimate: 10}
 cooldowns:
   ability1: 10
   ability2: 22
   ultimate: 120
+  multiplier: 1.0
+progression:
+  kills-per-level: 5
+  max-level: 3
+  ability-strength-per-level: 0.20
+abilities:
+  strength-multiplier: 1.0
+  damage-multiplier: 1.0
+  duration-multiplier: 1.0
+  range-multiplier: 1.0
+passives:
+  enabled: true
+  relics:
+    bloodbound-heart: true
+    voidwalker: true
+    cinderheart: true
+    umbracrown: true
+    stormcall: true
+    verdant-oath: true
+    frostwake: true
+    tempest-core: true
+    dawnspire: true
+    chronoshard: true
+protection:
+  soulbound-on-death: true
+  prevent-drop: true
+  prevent-container-transfer: true

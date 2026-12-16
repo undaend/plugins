@@ -127,9 +127,15 @@ public final class AbilityManager implements Listener {
         }
 
         int level = p.getPersistentDataContainer().getOrDefault(levelKey, PersistentDataType.INTEGER, 1);
-        double strength = (0.35 + (energy / 10.0) * 0.65) * (1.0 + (level - 1) * 0.20);
+        double levelBonus = plugin.getConfig().getDouble("progression.ability-strength-per-level", 0.20);
+        double strength = (0.35 + (energy / (double) Math.max(1, maxEnergy)) * 0.65)
+            * (1.0 + (level - 1) * levelBonus)
+            * plugin.getConfig().getDouble("abilities.strength-multiplier", 1.0);
         setEnergy(p, energy - cost);
-        long cooldown = plugin.getConfig().getLong("cooldowns." + slot, slot.equals("ultimate") ? 120L : slot.equals("ability2") ? 22L : 10L) * 1000L;
+        double cooldownMultiplier = Math.max(0.0, plugin.getConfig().getDouble("cooldowns.multiplier", 1.0));
+        long cooldown = Math.max(0L, (long) (plugin.getConfig().getLong("cooldowns." + slot,
+            slot.equals("ultimate") ? 120L : slot.equals("ability2") ? 22L : 10L)
+            * cooldownMultiplier * 1000L));
         cooldowns.computeIfAbsent(p.getUniqueId(), ignored -> new ConcurrentHashMap<>()).put(key, now + cooldown);
 
         switch (relic.toLowerCase(Locale.ROOT)) {
@@ -149,6 +155,7 @@ public final class AbilityManager implements Listener {
     }
 
     private List<LivingEntity> targets(Player p, double radius) {
+        radius *= Math.max(0.0, plugin.getConfig().getDouble("abilities.range-multiplier", 1.0));
         double radiusSquared = radius * radius;
         return p.getNearbyEntities(radius, radius, radius).stream()
             .filter(e -> e instanceof LivingEntity && e != p)
@@ -160,13 +167,15 @@ public final class AbilityManager implements Listener {
 
     private void hitNearby(Player p, double radius, double damage, PotionEffectType effect, int duration, int amp) {
         for (LivingEntity e : targets(p, radius)) {
-            e.damage(damage, p);
+            e.damage(damage * Math.max(0.0, plugin.getConfig().getDouble("abilities.damage-multiplier", 1.0)), p);
             if (effect != null) e.addPotionEffect(new PotionEffect(effect, duration, amp));
         }
     }
 
     private void effect(Player p, PotionEffectType type, int duration, int amp) {
-        p.addPotionEffect(new PotionEffect(type, duration, amp, true, true, true));
+        int scaledDuration = Math.max(1, (int) (duration * Math.max(0.0,
+            plugin.getConfig().getDouble("abilities.duration-multiplier", 1.0))));
+        p.addPotionEffect(new PotionEffect(type, scaledDuration, amp, true, true, true));
     }
 
     private void particles(Player p, Particle particle, int count, double spread) {
@@ -385,6 +394,9 @@ public final class AbilityManager implements Listener {
         long last = lastPassive.getOrDefault(p.getUniqueId(), 0L);
         if (now - last < 2000L) return;
         lastPassive.put(p.getUniqueId(), now);
+        if (!plugin.getConfig().getBoolean("passives.enabled", true)) return;
+        String passiveKey = relic.toLowerCase(Locale.ROOT).replace(' ', '-');
+        if (!plugin.getConfig().getBoolean("passives.relics." + passiveKey, true)) return;
         switch (relic.toLowerCase(Locale.ROOT)) {
             case "bloodbound heart" -> { if (p.getHealth() <= p.getMaxHealth() * .5) effect(p, PotionEffectType.RESISTANCE, 60, 0); }
             case "voidwalker" -> { if (p.isSneaking()) effect(p, PotionEffectType.SLOW_FALLING, 80, 0); }
@@ -403,17 +415,20 @@ public final class AbilityManager implements Listener {
     public void onPlayerDeath(PlayerDeathEvent event) {
         Player dead = event.getEntity();
         // Relics are soulbound: they stay with their owner and never become loot.
-        event.getDrops().removeIf(this::isRelicItem);
+        if (plugin.getConfig().getBoolean("protection.soulbound-on-death", true))
+            event.getDrops().removeIf(this::isRelicItem);
         setEnergy(dead, Math.max(0, getEnergy(dead) - deathEnergy));
         Player killer = dead.getKiller();
         if (killer != null && !killer.getUniqueId().equals(dead.getUniqueId())) {
             int level = killer.getPersistentDataContainer().getOrDefault(levelKey, PersistentDataType.INTEGER, 1);
             int progress = killer.getPersistentDataContainer().getOrDefault(killProgressKey, PersistentDataType.INTEGER, 0);
-            if (getRelic(killer) != null && level < 3) {
+            int maxLevel = Math.max(1, plugin.getConfig().getInt("progression.max-level", 3));
+            if (getRelic(killer) != null && level < maxLevel) {
                 progress++;
-                if (progress >= 5) {
+                int killsPerLevel = Math.max(1, plugin.getConfig().getInt("progression.kills-per-level", 5));
+                if (progress >= killsPerLevel) {
                     progress = 0;
-                    level++;
+                    level = Math.min(maxLevel, level + 1);
                     killer.getPersistentDataContainer().set(levelKey, PersistentDataType.INTEGER, level);
                     killer.sendMessage(ChatColor.GOLD + "RELIC LEVEL UP! " + ChatColor.YELLOW + "Your relic is now level " + level + "/3.");
                 }
@@ -428,7 +443,8 @@ public final class AbilityManager implements Listener {
 
     @EventHandler
     public void onDrop(PlayerDropItemEvent event) {
-        if (isRelicItem(event.getItemDrop().getItemStack())) {
+        if (plugin.getConfig().getBoolean("protection.prevent-drop", true)
+                && isRelicItem(event.getItemDrop().getItemStack())) {
             event.setCancelled(true);
             event.getPlayer().sendMessage(ChatColor.RED + "Your relic cannot be dropped.");
         }
@@ -449,7 +465,7 @@ public final class AbilityManager implements Listener {
             || hotbarRelic
             || (event.getClick() == ClickType.SWAP_OFFHAND
                 && isRelicItem(player.getInventory().getItemInOffHand()));
-        if (!hasRelic) return;
+        if (!hasRelic || !plugin.getConfig().getBoolean("protection.prevent-container-transfer", true)) return;
 
         // Relics can be rearranged in the owner's inventory, but cannot be
         // transferred into containers, traded, shift-clicked, or hotbar-swapped out.
@@ -460,12 +476,14 @@ public final class AbilityManager implements Listener {
 
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
-        if (isRelicItem(event.getOldCursor())) event.setCancelled(true);
+        if (plugin.getConfig().getBoolean("protection.prevent-container-transfer", true)
+                && isRelicItem(event.getOldCursor())) event.setCancelled(true);
     }
 
     @EventHandler
     public void onHopperMove(InventoryMoveItemEvent event) {
-        if (isRelicItem(event.getItem())) event.setCancelled(true);
+        if (plugin.getConfig().getBoolean("protection.prevent-container-transfer", true)
+                && isRelicItem(event.getItem())) event.setCancelled(true);
     }
 
     @EventHandler
