@@ -226,6 +226,37 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
         luckItem.setItemMeta(luckMeta);
         menu.setItem(13, luckItem);
 
+        int energy = player.getPersistentDataContainer().getOrDefault(
+            new NamespacedKey(this, "energy"), PersistentDataType.INTEGER,
+            getConfig().getInt("energy.starting", 10));
+        int level = player.getPersistentDataContainer().getOrDefault(
+            new NamespacedKey(this, "relic_level"), PersistentDataType.INTEGER, 1);
+        int progress = player.getPersistentDataContainer().getOrDefault(
+            new NamespacedKey(this, "relic_kill_progress"), PersistentDataType.INTEGER, 0);
+
+        ItemStack energyItem = new ItemStack(Material.AMETHYST_SHARD);
+        ItemMeta energyMeta = energyItem.getItemMeta();
+        energyMeta.setDisplayName(ChatColor.AQUA + "Energy: " + energy + "/"
+            + getConfig().getInt("energy.max", 10));
+        energyMeta.setLore(List.of(
+            ChatColor.GRAY + "Energy is spent when using abilities.",
+            ChatColor.GRAY + "Player kills: +" + getConfig().getInt("energy.gain-on-kill", 1),
+            ChatColor.GRAY + "Deaths: -" + getConfig().getInt("energy.loss-on-death", 1)));
+        energyItem.setItemMeta(energyMeta);
+        menu.setItem(15, energyItem);
+
+        ItemStack progressItem = new ItemStack(Material.EXPERIENCE_BOTTLE);
+        ItemMeta progressMeta = progressItem.getItemMeta();
+        progressMeta.setDisplayName(ChatColor.GOLD + "Relic progression");
+        progressMeta.setLore(level >= 3
+            ? List.of(ChatColor.YELLOW + "Level " + level + "/3",
+                ChatColor.GRAY + "Your relic has reached its maximum level.")
+            : List.of(ChatColor.YELLOW + "Level " + level + "/3",
+                ChatColor.GRAY + "Progress: " + progress + "/5 player kills",
+                ChatColor.GRAY + "Each level increases ability strength by 20%."));
+        progressItem.setItemMeta(progressMeta);
+        menu.setItem(22, progressItem);
+
         if (relicName != null) {
             relics.stream()
                 .filter(candidate -> candidate.name().equals(relicName))
