@@ -30,6 +30,7 @@ public final class AbilityManager implements Listener {
     private final NamespacedKey killProgressKey;
     private final Map<UUID, Map<String, Long>> cooldowns = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastPassive = new ConcurrentHashMap<>();
+    private final Map<UUID, ItemStack> pendingSoulboundRelics = new ConcurrentHashMap<>();
 
     public AbilityManager(VeyndralAbilities plugin) {
         this.plugin = plugin;
@@ -51,6 +52,18 @@ public final class AbilityManager implements Listener {
                 }
             }
         }.runTaskTimer(plugin, 20L, 20L);
+    }
+
+    @EventHandler
+    public void onSoulboundRespawn(PlayerRespawnEvent event) {
+        ItemStack relic = pendingSoulboundRelics.remove(event.getPlayer().getUniqueId());
+        if (relic == null) return;
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            Player player = event.getPlayer();
+            if (!player.isOnline()) return;
+            player.getInventory().addItem(relic).values().forEach(leftover ->
+                player.getWorld().dropItemNaturally(player.getLocation(), leftover));
+        });
     }
 
     @EventHandler
@@ -434,9 +447,18 @@ public final class AbilityManager implements Listener {
     @EventHandler
     public void onPlayerDeath(PlayerDeathEvent event) {
         Player dead = event.getEntity();
-        // Relics are soulbound: they stay with their owner and never become loot.
-        if (plugin.getConfig().getBoolean("protection.soulbound-on-death", true))
-            event.getDrops().removeIf(this::isRelicItem);
+        // If the relic would normally drop on death, hold it for the owner's respawn.
+        // With keep-inventory enabled it is not in the drops list, so no duplicate is made.
+        if (plugin.getConfig().getBoolean("protection.soulbound-on-death", true)) {
+            Iterator<ItemStack> drops = event.getDrops().iterator();
+            while (drops.hasNext()) {
+                ItemStack drop = drops.next();
+                if (isRelicItem(drop)) {
+                    pendingSoulboundRelics.put(dead.getUniqueId(), drop.clone());
+                    drops.remove();
+                }
+            }
+        }
         setEnergy(dead, Math.max(0, getEnergy(dead) - deathEnergy));
         Player killer = dead.getKiller();
         if (killer != null && !killer.getUniqueId().equals(dead.getUniqueId())) {
