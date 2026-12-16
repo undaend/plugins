@@ -1,6 +1,6 @@
 # VeyndralAbilities
 
-Paper plugin for Minecraft 1.21.10 / Java 21.
+Paper plugin for Minecraft Java 26.3 / Java 25.
 
 ## Player progression
 - First join assigns one permanent random relic and Luck value (0–100).
@@ -11,8 +11,11 @@ Paper plugin for Minecraft 1.21.10 / Java 21.
 - Relic lore displays its passive, abilities, current level, and kill progress.
 - /relic opens the information menu. /relic reset is operator-only and clears test progression and the old relic item.
 
-## Resource pack
-The resource pack is in resource-pack/. It supplies the ten item-model definitions referenced by the plugin. It targets Java 1.21.9–1.21.10 (format 69). Initial icons use vanilla item sprites as placeholders.
+## Java resource pack
+The resource pack is in resource-pack/. It supplies all ten item-model definitions used by the plugin and targets Java 26.3 (resource pack format 97.1). The icons currently use vanilla item sprites as placeholders, not original custom artwork.
+
+## Bedrock / Geyser
+The Java pack does not automatically work on Bedrock. Bedrock custom-item support needs matching Geyser custom-item mappings and a Bedrock pack; this is not included in the Java pack.
 
 ## Build
-GitHub Actions builds the plugin JAR and resource pack together as the Veyndral-Release artifact.
+GitHub Actions builds the Paper 26.3 plugin JAR and Java resource pack together as the Veyndral-26.3-Release artifact.
