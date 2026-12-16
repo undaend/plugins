@@ -141,7 +141,8 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
     private Relic rollRelic(int luck) {
         List<Relic> enabled = enabledRelics();
         if (enabled.isEmpty()) throw new IllegalStateException("No relics are enabled.");
-        double bonus = Math.max(0.0, Math.min(1.0, luck / 100.0));
+        int configuredMaxLuck = Math.max(0, getConfig().getInt("luck.maximum", 100));
+        double bonus = configuredMaxLuck == 0 ? 0.0 : Math.max(0.0, Math.min(1.0, luck / (double) configuredMaxLuck));
         double effectiveness = Math.max(0.0, getConfig().getDouble("luck.effectiveness", 1.0));
         double[] base = {
             getConfig().getDouble("rarity.weights.rare", 60.0),
