@@ -19,7 +19,9 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class AbilityManager implements Listener {
-    private static final int MAX_ENERGY = 10;
+    private final int maxEnergy;
+    private final int killEnergy;
+    private final int deathEnergy;
     private final VeyndralAbilities plugin;
     private final NamespacedKey relicKey;
     private final NamespacedKey energyKey;
@@ -28,6 +30,9 @@ public final class AbilityManager implements Listener {
 
     public AbilityManager(VeyndralAbilities plugin) {
         this.plugin = plugin;
+        this.maxEnergy = plugin.getConfig().getInt("energy.max", 10);
+        this.killEnergy = plugin.getConfig().getInt("energy.gain-on-kill", 1);
+        this.deathEnergy = plugin.getConfig().getInt("energy.loss-on-death", 1);
         this.relicKey = new NamespacedKey(plugin, "relic");
         this.energyKey = new NamespacedKey(plugin, "energy");
         new BukkitRunnable() {
@@ -36,7 +41,7 @@ public final class AbilityManager implements Listener {
                     String relic = getRelic(player);
                     if (relic == null) continue;
                     int energy = getEnergy(player);
-                    if (energy > MAX_ENERGY) setEnergy(player, MAX_ENERGY);
+                    if (energy > maxEnergy) setEnergy(player, maxEnergy);
                     applyPassive(player, relic);
                 }
             }
@@ -48,12 +53,12 @@ public final class AbilityManager implements Listener {
     }
 
     private int getEnergy(Player player) {
-        return player.getPersistentDataContainer().getOrDefault(energyKey, PersistentDataType.INTEGER, 10);
+        return player.getPersistentDataContainer().getOrDefault(energyKey, PersistentDataType.INTEGER, plugin.getConfig().getInt("energy.starting", 10));
     }
 
     private void setEnergy(Player player, int value) {
         player.getPersistentDataContainer().set(energyKey, PersistentDataType.INTEGER,
-            Math.max(0, Math.min(MAX_ENERGY, value)));
+            Math.max(0, Math.min(maxEnergy, value)));
     }
 
     private boolean isRelicItem(ItemStack item) {
@@ -69,7 +74,7 @@ public final class AbilityManager implements Listener {
     @EventHandler
     public void onUse(PlayerInteractEvent event) {
         if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
-        if (event.getHand() == null) return;
+        if (event.getHand() != EquipmentSlot.HAND) return;
         ItemStack item = event.getItem();
         if (!isRelicItem(item)) return;
         Player player = event.getPlayer();
@@ -90,7 +95,7 @@ public final class AbilityManager implements Listener {
 
     private void activate(Player p, String relic, String slot) {
         int energy = getEnergy(p);
-        int cost = slot.equals("ultimate") ? 10 : slot.equals("ability2") ? 4 : 2;
+        int cost = plugin.getConfig().getInt("energy.costs." + slot, slot.equals("ultimate") ? 10 : slot.equals("ability2") ? 4 : 2);
         if (energy < cost) {
             p.sendMessage(ChatColor.RED + "Not enough energy. " + energy + "/" + MAX_ENERGY);
             return;
@@ -105,7 +110,7 @@ public final class AbilityManager implements Listener {
 
         double strength = 0.35 + (energy / 10.0) * 0.65;
         setEnergy(p, energy - cost);
-        long cooldown = slot.equals("ultimate") ? 120_000L : slot.equals("ability2") ? 22_000L : 10_000L;
+        long cooldown = plugin.getConfig().getLong("cooldowns." + slot, slot.equals("ultimate") ? 120L : slot.equals("ability2") ? 22L : 10L) * 1000L;
         cooldowns.computeIfAbsent(p.getUniqueId(), ignored -> new ConcurrentHashMap<>()).put(key, now + cooldown);
 
         switch (relic.toLowerCase(Locale.ROOT)) {
@@ -121,7 +126,7 @@ public final class AbilityManager implements Listener {
             case "chronoshard" -> chronoshard(p, slot, strength);
             default -> p.sendMessage(ChatColor.RED + "Unknown relic: " + relic);
         }
-        p.sendMessage(ChatColor.DARK_AQUA + "Energy: " + getEnergy(p) + "/" + MAX_ENERGY);
+        p.sendMessage(ChatColor.DARK_AQUA + "Energy: " + getEnergy(p) + "/" + maxEnergy);
     }
 
     private List<LivingEntity> targets(Player p, double radius) {
@@ -374,12 +379,12 @@ public final class AbilityManager implements Listener {
     @EventHandler
     public void onPlayerDeath(PlayerDeathEvent event) {
         Player dead = event.getEntity();
-        setEnergy(dead, Math.max(0, getEnergy(dead) - 1));
+        setEnergy(dead, Math.max(0, getEnergy(dead) - deathEnergy));
         Player killer = dead.getKiller();
         if (killer != null && !killer.getUniqueId().equals(dead.getUniqueId())) {
-            setEnergy(killer, Math.min(MAX_ENERGY, getEnergy(killer) + 1));
+            setEnergy(killer, Math.min(maxEnergy, getEnergy(killer) + killEnergy));
             killer.sendMessage(ChatColor.AQUA + "+1 energy for a player kill. "
-                + getEnergy(killer) + "/" + MAX_ENERGY);
+                + getEnergy(killer) + "/" + maxEnergy);
         }
     }
 
@@ -414,7 +419,14 @@ public final class AbilityManager implements Listener {
 
     @EventHandler
     public void onSwap(PlayerSwapHandItemsEvent event) {
-        // Swapping hands is allowed so relics can be activated from either hand.
+        ItemStack offhand = event.getOffHandItem();
+        if (!isRelicItem(offhand)) return;
+        Player player = event.getPlayer();
+        String relic = itemRelic(offhand);
+        if (relic == null || !relic.equals(getRelic(player))) return;
+        event.setCancelled(true);
+        if (player.isSneaking()) activate(player, relic, "ultimate");
+        else activate(player, relic, "ability2");
     }
 
     @EventHandler
