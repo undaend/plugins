@@ -266,11 +266,11 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
                     ItemMeta meta = icon.getItemMeta();
                     meta.setDisplayName(relic.rarity().color + relic.name());
                     meta.setItemModel(new NamespacedKey("veyndral", "relic/" + relic.modelKey()));
-                    int level = player.getPersistentDataContainer().getOrDefault(
+                    int relicLevel = player.getPersistentDataContainer().getOrDefault(
                         new NamespacedKey(this, "relic_level"), PersistentDataType.INTEGER, 1);
-                    int progress = player.getPersistentDataContainer().getOrDefault(
+                    int relicProgress = player.getPersistentDataContainer().getOrDefault(
                         new NamespacedKey(this, "relic_kill_progress"), PersistentDataType.INTEGER, 0);
-                    meta.setLore(RelicLore.lines(relic.name(), relic.rarity().color + relic.rarity().name(), level, progress));
+                    meta.setLore(RelicLore.lines(relic.name(), relic.rarity().color + relic.rarity().name(), relicLevel, relicProgress));
                     icon.setItemMeta(meta);
                     menu.setItem(11, icon);
                 });
