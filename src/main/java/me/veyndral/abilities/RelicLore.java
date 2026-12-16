@@ -15,7 +15,8 @@ public final class RelicLore {
   l.add(ChatColor.DARK_GRAY+" ");
   l.add(ChatColor.YELLOW+"PASSIVE: "+ChatColor.GRAY+passive(r));
   l.add(ChatColor.AQUA+"RIGHT-CLICK - ABILITY I: "+ChatColor.GRAY+ability(r,1));
-  l.add(ChatColor.AQUA+"F / OFFHAND - ABILITY II: "+ChatColor.GRAY+ability(r,2));
+  l.add(ChatColor.AQUA+"F - ABILITY II: "+ChatColor.GRAY+ability(r,2));
+  l.add(ChatColor.GRAY+"Your relic works in either hand for right-click abilities.");
   l.add(ChatColor.LIGHT_PURPLE+"SHIFT + F / SHIFT + RIGHT-CLICK - ULTIMATE: "+ChatColor.GRAY+ability(r,3));
   if (level < 3) {
    l.add(ChatColor.GREEN+"Level progress: "+ChatColor.GRAY+kills+"/5 player kills.");
