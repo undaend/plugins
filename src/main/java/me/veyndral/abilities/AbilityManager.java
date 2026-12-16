@@ -531,7 +531,10 @@ public final class AbilityManager implements Listener {
             ItemStack item = player.getInventory().getItem(slot);
             if (isRelicItem(item) && relic.equals(itemRelic(item))) {
                 var meta = item.getItemMeta();
-                meta.setLore(RelicLore.lines(relic, rarity, level, progress));
+                meta.setLore(RelicLore.lines(relic, rarity, level, progress,
+                    plugin.getConfig().getInt("progression.max-level", 3),
+                    plugin.getConfig().getInt("progression.kills-per-level", 5),
+                    plugin.getConfig().getDouble("progression.ability-strength-per-level", 0.20)));
                 item.setItemMeta(meta);
             }
         }

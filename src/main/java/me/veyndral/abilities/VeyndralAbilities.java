@@ -179,7 +179,10 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
         ItemMeta meta = item.getItemMeta();
         meta.setDisplayName(relic.rarity().color + "" + ChatColor.BOLD + relic.name());
         meta.setItemModel(new NamespacedKey("veyndral", "relic/" + relic.modelKey()));
-        meta.setLore(RelicLore.lines(relic.name(), relic.rarity().color + relic.rarity().name(), 1));
+        meta.setLore(RelicLore.lines(relic.name(), relic.rarity().color + relic.rarity().name(), 1, 0,
+            getConfig().getInt("progression.max-level", 3),
+            getConfig().getInt("progression.kills-per-level", 5),
+            getConfig().getDouble("progression.ability-strength-per-level", 0.20)));
         meta.getPersistentDataContainer().set(
             relicKey, PersistentDataType.STRING, relic.name());
         item.setItemMeta(meta);
@@ -240,7 +243,7 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
         ItemStack luckItem = new ItemStack(Material.GOLD_NUGGET);
         ItemMeta luckMeta = luckItem.getItemMeta();
         luckMeta.setDisplayName(ChatColor.YELLOW + "Luck: +" + luck + "%");
-        luckMeta.setLore(List.of(ChatColor.GRAY + "Maximum Luck: 100%",
+        luckMeta.setLore(List.of(ChatColor.GRAY + "Maximum Luck: " + getConfig().getInt("luck.maximum", 100) + "%",
             ChatColor.GRAY + "Luck affects the rarity of your first relic."));
         luckItem.setItemMeta(luckMeta);
         menu.setItem(13, luckItem);
@@ -268,11 +271,14 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
         ItemMeta progressMeta = progressItem.getItemMeta();
         progressMeta.setDisplayName(ChatColor.GOLD + "Relic progression");
         progressMeta.setLore(level >= 3
-            ? List.of(ChatColor.YELLOW + "Level " + level + "/3",
+            ? List.of(ChatColor.YELLOW + "Level " + level + "/"
+                    + getConfig().getInt("progression.max-level", 3),
                 ChatColor.GRAY + "Your relic has reached its maximum level.")
             : List.of(ChatColor.YELLOW + "Level " + level + "/3",
-                ChatColor.GRAY + "Progress: " + progress + "/5 player kills",
-                ChatColor.GRAY + "Each level increases ability strength by 20%."));
+                ChatColor.GRAY + "Progress: " + progress + "/"
+                    + getConfig().getInt("progression.kills-per-level", 5) + " player kills",
+                ChatColor.GRAY + "Each level increases ability strength by "
+                + (getConfig().getDouble("progression.ability-strength-per-level", 0.20) * 100.0) + "%"));
         progressItem.setItemMeta(progressMeta);
         menu.setItem(22, progressItem);
 
@@ -289,7 +295,11 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
                         new NamespacedKey(this, "relic_level"), PersistentDataType.INTEGER, 1);
                     int relicProgress = player.getPersistentDataContainer().getOrDefault(
                         new NamespacedKey(this, "relic_kill_progress"), PersistentDataType.INTEGER, 0);
-                    meta.setLore(RelicLore.lines(relic.name(), relic.rarity().color + relic.rarity().name(), relicLevel, relicProgress));
+                    meta.setLore(RelicLore.lines(relic.name(), relic.rarity().color + relic.rarity().name(),
+                        relicLevel, relicProgress,
+                        getConfig().getInt("progression.max-level", 3),
+                        getConfig().getInt("progression.kills-per-level", 5),
+                        getConfig().getDouble("progression.ability-strength-per-level", 0.20)));
                     icon.setItemMeta(meta);
                     menu.setItem(11, icon);
                 });
