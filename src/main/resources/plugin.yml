@@ -1,7 +1,7 @@
 name: VeyndralAbilities
-version: 1.0.0
+version: 1.1.0
 main: me.veyndral.abilities.VeyndralAbilities
-api-version: '1.21'
+api-version: '26.3'
 author: Veyndral
 commands:
   relic:
