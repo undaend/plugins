@@ -4,52 +4,52 @@
   "texture_data": {
     "veyndral_bloodbound_heart": {
       "textures": [
-        "textures/items/relic_gem"
+        "textures/items/bloodbound_heart"
       ]
     },
     "veyndral_voidwalker": {
       "textures": [
-        "textures/items/relic_gem"
+        "textures/items/voidwalker"
       ]
     },
     "veyndral_cinderheart": {
       "textures": [
-        "textures/items/relic_gem"
+        "textures/items/cinderheart"
       ]
     },
     "veyndral_umbracrown": {
       "textures": [
-        "textures/items/relic_gem"
+        "textures/items/umbracrown"
       ]
     },
     "veyndral_stormcall": {
       "textures": [
-        "textures/items/relic_gem"
+        "textures/items/stormcall"
       ]
     },
     "veyndral_verdant_oath": {
       "textures": [
-        "textures/items/relic_gem"
+        "textures/items/verdant_oath"
       ]
     },
     "veyndral_frostwake": {
       "textures": [
-        "textures/items/relic_gem"
+        "textures/items/frostwake"
       ]
     },
     "veyndral_tempest_core": {
       "textures": [
-        "textures/items/relic_gem"
+        "textures/items/tempest_core"
       ]
     },
     "veyndral_dawnspire": {
       "textures": [
-        "textures/items/relic_gem"
+        "textures/items/dawnspire"
       ]
     },
     "veyndral_chronoshard": {
       "textures": [
-        "textures/items/relic_gem"
+        "textures/items/chronoshard"
       ]
     }
   }
