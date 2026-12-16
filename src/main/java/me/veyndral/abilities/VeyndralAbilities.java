@@ -37,19 +37,19 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
         Rarity(ChatColor color) { this.color = color; }
     }
 
-    private record Relic(String name, Rarity rarity, Material icon) {}
+    private record Relic(String name, Rarity rarity, Material icon, String modelKey) {}
 
     private final List<Relic> relics = List.of(
-        new Relic("Bloodbound Heart", Rarity.RARE, Material.REDSTONE),
-        new Relic("Voidwalker", Rarity.RARE, Material.ENDER_EYE),
-        new Relic("Cinderheart", Rarity.RARE, Material.MAGMA_CREAM),
-        new Relic("Umbracrown", Rarity.EPIC, Material.WITHER_SKELETON_SKULL),
-        new Relic("Stormcall", Rarity.EPIC, Material.LIGHTNING_ROD),
-        new Relic("Verdant Oath", Rarity.EPIC, Material.EMERALD),
-        new Relic("Frostwake", Rarity.LEGENDARY, Material.PACKED_ICE),
-        new Relic("Tempest Core", Rarity.LEGENDARY, Material.HEART_OF_THE_SEA),
-        new Relic("Dawnspire", Rarity.LEGENDARY, Material.NETHER_STAR),
-        new Relic("Chronoshard", Rarity.MYTHIC, Material.AMETHYST_SHARD)
+        new Relic("Bloodbound Heart", Rarity.RARE, Material.REDSTONE, "bloodbound_heart"),
+        new Relic("Voidwalker", Rarity.RARE, Material.ENDER_EYE, "voidwalker"),
+        new Relic("Cinderheart", Rarity.RARE, Material.MAGMA_CREAM, "cinderheart"),
+        new Relic("Umbracrown", Rarity.EPIC, Material.WITHER_SKELETON_SKULL, "umbracrown"),
+        new Relic("Stormcall", Rarity.EPIC, Material.LIGHTNING_ROD, "stormcall"),
+        new Relic("Verdant Oath", Rarity.EPIC, Material.EMERALD, "verdant_oath"),
+        new Relic("Frostwake", Rarity.LEGENDARY, Material.PACKED_ICE, "frostwake"),
+        new Relic("Tempest Core", Rarity.LEGENDARY, Material.HEART_OF_THE_SEA, "tempest_core"),
+        new Relic("Dawnspire", Rarity.LEGENDARY, Material.NETHER_STAR, "dawnspire"),
+        new Relic("Chronoshard", Rarity.MYTHIC, Material.AMETHYST_SHARD, "chronoshard")
     );
 
     @Override
@@ -127,6 +127,7 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
         ItemStack item = new ItemStack(relic.icon());
         ItemMeta meta = item.getItemMeta();
         meta.setDisplayName(relic.rarity().color + "" + ChatColor.BOLD + relic.name());
+        meta.setItemModel(new NamespacedKey("veyndral", "relic/" + relic.modelKey()));
         meta.setLore(List.of(
             ChatColor.GRAY + "Veyndral Relic",
             ChatColor.GRAY + "Rarity: " + relic.rarity().color + relic.rarity().name(),
@@ -171,6 +172,7 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
                     ItemStack icon = new ItemStack(relic.icon());
                     ItemMeta meta = icon.getItemMeta();
                     meta.setDisplayName(relic.rarity().color + relic.name());
+                    meta.setItemModel(new NamespacedKey("veyndral", "relic/" + relic.modelKey()));
                     meta.setLore(List.of(ChatColor.GRAY + "Rarity: " + relic.rarity().name(),
                         ChatColor.GRAY + "Your permanent relic."));
                     icon.setItemMeta(meta);
