@@ -106,6 +106,15 @@ public final class AbilityManager implements Listener {
     }
 
     private void activate(Player p, String relic, String slot) {
+        int maxLevel = Math.max(1, plugin.getConfig().getInt("progression.max-level", 3));
+        int level = Math.max(1, Math.min(maxLevel, p.getPersistentDataContainer()
+            .getOrDefault(levelKey, PersistentDataType.INTEGER, 1)));
+        int requiredLevel = slot.equals("ability1") ? 1 : slot.equals("ability2") ? 2 : 3;
+        if (level < requiredLevel) {
+            p.sendMessage(ChatColor.RED + "This ability unlocks at relic level " + requiredLevel + ".");
+            return;
+        }
+
         String key = relic.toLowerCase(Locale.ROOT).replace(" ", "_") + ":" + slot;
         long now = System.currentTimeMillis();
         long ready = cooldowns.getOrDefault(p.getUniqueId(), Map.of()).getOrDefault(key, 0L);
@@ -113,10 +122,6 @@ public final class AbilityManager implements Listener {
             p.sendMessage(ChatColor.GRAY + "Ability cooldown: " + ((ready - now + 999) / 1000) + "s");
             return;
         }
-
-        int maxLevel = Math.max(1, plugin.getConfig().getInt("progression.max-level", 3));
-        int level = Math.max(1, Math.min(maxLevel, p.getPersistentDataContainer()
-            .getOrDefault(levelKey, PersistentDataType.INTEGER, 1)));
         double levelBonus = Math.max(0.0, plugin.getConfig().getDouble("progression.ability-strength-per-level", 0.20));
         double strength = (1.0 + (level - 1) * levelBonus)
             * plugin.getConfig().getDouble("abilities.strength-multiplier", 1.0);

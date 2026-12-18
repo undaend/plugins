@@ -26,11 +26,16 @@ public final class RelicLore {
         lines.add(ChatColor.GOLD + "Level: " + safeLevel + "/" + safeMaxLevel);
         lines.add(ChatColor.DARK_GRAY + " ");
         lines.add(ChatColor.YELLOW + "PASSIVE: " + ChatColor.GRAY + passive(relic));
-        lines.add(ChatColor.AQUA + "RIGHT-CLICK - ABILITY I: " + ChatColor.GRAY + ability(relic, 1));
-        lines.add(ChatColor.AQUA + "F - ABILITY II: " + ChatColor.GRAY + ability(relic, 2));
+        lines.add(ChatColor.AQUA + "RIGHT-CLICK - ABILITY I: " + ChatColor.GRAY + ability(relic, 1)
+            + ChatColor.DARK_GREEN + " [UNLOCKED]");
+        lines.add(safeLevel >= 2
+            ? ChatColor.AQUA + "F - ABILITY II: " + ChatColor.GRAY + ability(relic, 2) + ChatColor.DARK_GREEN + " [UNLOCKED]"
+            : ChatColor.DARK_GRAY + "F - ABILITY II: " + ChatColor.GRAY + "Unlocks at Level 2");
         lines.add(ChatColor.GRAY + "Your relic works in either hand for right-click abilities.");
-        lines.add(ChatColor.LIGHT_PURPLE + "SHIFT + F / SHIFT + RIGHT-CLICK - ULTIMATE: "
-            + ChatColor.GRAY + ability(relic, 3));
+        lines.add(safeLevel >= 3
+            ? ChatColor.LIGHT_PURPLE + "SHIFT + F / SHIFT + RIGHT-CLICK - ULTIMATE: "
+                + ChatColor.GRAY + ability(relic, 3) + ChatColor.DARK_GREEN + " [UNLOCKED]"
+            : ChatColor.DARK_GRAY + "ULTIMATE: " + ChatColor.GRAY + "Unlocks at Level 3");
         if (safeLevel < safeMaxLevel) {
             double percent = Math.max(0.0, strengthPerLevel) * 100.0;
             lines.add(ChatColor.GREEN + "Level progress: " + ChatColor.GRAY
