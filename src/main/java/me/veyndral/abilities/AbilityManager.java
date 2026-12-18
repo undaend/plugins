@@ -20,12 +20,8 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class AbilityManager implements Listener {
-    private final int maxEnergy;
-    private final int killEnergy;
-    private final int deathEnergy;
     private final VeyndralAbilities plugin;
     private final NamespacedKey relicKey;
-    private final NamespacedKey energyKey;
     private final NamespacedKey levelKey;
     private final NamespacedKey killProgressKey;
     private final Map<UUID, Map<String, Long>> cooldowns = new ConcurrentHashMap<>();
@@ -34,11 +30,7 @@ public final class AbilityManager implements Listener {
 
     public AbilityManager(VeyndralAbilities plugin) {
         this.plugin = plugin;
-        this.maxEnergy = plugin.getConfig().getInt("energy.max", 10);
-        this.killEnergy = plugin.getConfig().getInt("energy.gain-on-kill", 1);
-        this.deathEnergy = plugin.getConfig().getInt("energy.loss-on-death", 1);
         this.relicKey = new NamespacedKey(plugin, "relic");
-        this.energyKey = new NamespacedKey(plugin, "energy");
         this.levelKey = new NamespacedKey(plugin, "relic_level");
         this.killProgressKey = new NamespacedKey(plugin, "relic_kill_progress");
         new BukkitRunnable() {
@@ -46,8 +38,6 @@ public final class AbilityManager implements Listener {
                 for (Player player : Bukkit.getOnlinePlayers()) {
                     String relic = getRelic(player);
                     if (relic == null) continue;
-                    int energy = getEnergy(player);
-                    if (energy > maxEnergy) setEnergy(player, maxEnergy);
                     applyPassive(player, relic);
                 }
             }
@@ -84,15 +74,6 @@ public final class AbilityManager implements Listener {
         return player.getPersistentDataContainer().get(relicKey, PersistentDataType.STRING);
     }
 
-    private int getEnergy(Player player) {
-        return player.getPersistentDataContainer().getOrDefault(energyKey, PersistentDataType.INTEGER, plugin.getConfig().getInt("energy.starting", 10));
-    }
-
-    private void setEnergy(Player player, int value) {
-        player.getPersistentDataContainer().set(energyKey, PersistentDataType.INTEGER,
-            Math.max(0, Math.min(maxEnergy, value)));
-    }
-
     private boolean isRelicItem(ItemStack item) {
         return item != null && item.hasItemMeta()
             && item.getItemMeta().getPersistentDataContainer().has(relicKey, PersistentDataType.STRING);
@@ -125,12 +106,6 @@ public final class AbilityManager implements Listener {
     }
 
     private void activate(Player p, String relic, String slot) {
-        int energy = getEnergy(p);
-        int cost = plugin.getConfig().getInt("energy.costs." + slot, slot.equals("ultimate") ? 10 : slot.equals("ability2") ? 4 : 2);
-        if (energy < cost) {
-            p.sendMessage(ChatColor.RED + "Not enough energy. " + energy + "/" + maxEnergy);
-            return;
-        }
         String key = relic.toLowerCase(Locale.ROOT).replace(" ", "_") + ":" + slot;
         long now = System.currentTimeMillis();
         long ready = cooldowns.getOrDefault(p.getUniqueId(), Map.of()).getOrDefault(key, 0L);
@@ -139,12 +114,12 @@ public final class AbilityManager implements Listener {
             return;
         }
 
-        int level = p.getPersistentDataContainer().getOrDefault(levelKey, PersistentDataType.INTEGER, 1);
-        double levelBonus = plugin.getConfig().getDouble("progression.ability-strength-per-level", 0.20);
-        double strength = (0.35 + (energy / (double) Math.max(1, maxEnergy)) * 0.65)
-            * (1.0 + (level - 1) * levelBonus)
+        int maxLevel = Math.max(1, plugin.getConfig().getInt("progression.max-level", 3));
+        int level = Math.max(1, Math.min(maxLevel, p.getPersistentDataContainer()
+            .getOrDefault(levelKey, PersistentDataType.INTEGER, 1)));
+        double levelBonus = Math.max(0.0, plugin.getConfig().getDouble("progression.ability-strength-per-level", 0.20));
+        double strength = (1.0 + (level - 1) * levelBonus)
             * plugin.getConfig().getDouble("abilities.strength-multiplier", 1.0);
-        setEnergy(p, energy - cost);
         double cooldownMultiplier = Math.max(0.0, plugin.getConfig().getDouble("cooldowns.multiplier", 1.0));
         long cooldown = Math.max(0L, (long) (plugin.getConfig().getLong("cooldowns." + slot,
             slot.equals("ultimate") ? 120L : slot.equals("ability2") ? 22L : 10L)
@@ -164,7 +139,7 @@ public final class AbilityManager implements Listener {
             case "chronoshard" -> chronoshard(p, slot, strength);
             default -> p.sendMessage(ChatColor.RED + "Unknown relic: " + relic);
         }
-        p.sendMessage(ChatColor.DARK_AQUA + "Energy: " + getEnergy(p) + "/" + maxEnergy);
+        p.sendMessage(ChatColor.DARK_AQUA + "Relic Level: " + level + "/" + maxLevel);
     }
 
     private List<LivingEntity> targets(Player p, double radius) {
@@ -459,7 +434,6 @@ public final class AbilityManager implements Listener {
                 }
             }
         }
-        setEnergy(dead, Math.max(0, getEnergy(dead) - deathEnergy));
         Player killer = dead.getKiller();
         if (killer != null && !killer.getUniqueId().equals(dead.getUniqueId())) {
             int level = killer.getPersistentDataContainer().getOrDefault(levelKey, PersistentDataType.INTEGER, 1);
@@ -477,9 +451,6 @@ public final class AbilityManager implements Listener {
                 killer.getPersistentDataContainer().set(killProgressKey, PersistentDataType.INTEGER, progress);
                 updateRelicLore(killer, level, progress);
             }
-            setEnergy(killer, Math.min(maxEnergy, getEnergy(killer) + killEnergy));
-            killer.sendMessage(ChatColor.AQUA + "+" + killEnergy + " energy for a player kill. "
-                + getEnergy(killer) + "/" + maxEnergy);
         }
     }
 
@@ -549,8 +520,9 @@ public final class AbilityManager implements Listener {
         if (relic == null || !plugin.getConfig().getBoolean("passives.enabled", true)
                 || !plugin.getConfig().getBoolean("passives.relics."
                     + relic.toLowerCase(Locale.ROOT).replace(' ', '-'), true)) return;
-        // Small thematic passive damage bonus, scaled by stored energy.
-        double scale = 0.5 + getEnergy(player) / 200.0;
+        // Small thematic passive damage bonus, scaled by relic level.
+        int level = player.getPersistentDataContainer().getOrDefault(levelKey, PersistentDataType.INTEGER, 1);
+        double scale = 1.0 + Math.max(0, level - 1) * plugin.getConfig().getDouble("progression.ability-strength-per-level", 0.20);
         switch (relic.toLowerCase(Locale.ROOT)) {
             case "bloodbound heart", "cinderheart", "stormcall" -> event.setDamage(event.getDamage() + 0.5 * scale);
             case "frostwake", "umbracrown" -> {
@@ -593,5 +565,4 @@ public final class AbilityManager implements Listener {
         }
     }
 
-    public int getEnergyFor(Player player) { return getEnergy(player); }
 }

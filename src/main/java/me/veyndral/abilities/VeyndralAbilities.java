@@ -210,7 +210,6 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
             player.getPersistentDataContainer().remove(luckKey);
             player.getPersistentDataContainer().remove(new NamespacedKey(this, "relic_level"));
             player.getPersistentDataContainer().remove(new NamespacedKey(this, "relic_kill_progress"));
-            player.getPersistentDataContainer().remove(new NamespacedKey(this, "energy"));
             for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
                 ItemStack oldItem = player.getInventory().getItem(slot);
                 if (oldItem != null && oldItem.hasItemMeta()
@@ -249,24 +248,10 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
         luckItem.setItemMeta(luckMeta);
         menu.setItem(13, luckItem);
 
-        int energy = player.getPersistentDataContainer().getOrDefault(
-            new NamespacedKey(this, "energy"), PersistentDataType.INTEGER,
-            getConfig().getInt("energy.starting", 10));
         int level = player.getPersistentDataContainer().getOrDefault(
             new NamespacedKey(this, "relic_level"), PersistentDataType.INTEGER, 1);
         int progress = player.getPersistentDataContainer().getOrDefault(
             new NamespacedKey(this, "relic_kill_progress"), PersistentDataType.INTEGER, 0);
-
-        ItemStack energyItem = new ItemStack(Material.AMETHYST_SHARD);
-        ItemMeta energyMeta = energyItem.getItemMeta();
-        energyMeta.setDisplayName(ChatColor.AQUA + "Energy: " + energy + "/"
-            + getConfig().getInt("energy.max", 10));
-        energyMeta.setLore(List.of(
-            ChatColor.GRAY + "Energy is spent when using abilities.",
-            ChatColor.GRAY + "Player kills: +" + getConfig().getInt("energy.gain-on-kill", 1),
-            ChatColor.GRAY + "Deaths: -" + getConfig().getInt("energy.loss-on-death", 1)));
-        energyItem.setItemMeta(energyMeta);
-        menu.setItem(15, energyItem);
 
         ItemStack progressItem = new ItemStack(Material.EXPERIENCE_BOTTLE);
         ItemMeta progressMeta = progressItem.getItemMeta();
@@ -281,7 +266,7 @@ public final class VeyndralAbilities extends JavaPlugin implements Listener {
                 ChatColor.GRAY + "Each level increases ability strength by "
                 + (getConfig().getDouble("progression.ability-strength-per-level", 0.20) * 100.0) + "%"));
         progressItem.setItemMeta(progressMeta);
-        menu.setItem(22, progressItem);
+        menu.setItem(15, progressItem);
 
         if (relicName != null) {
             relics.stream()
