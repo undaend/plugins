@@ -102,7 +102,7 @@ public final class AbilityManager implements Listener {
         if (relic == null || !relic.equals(getRelic(player))) return;
 
         event.setCancelled(true);
-        activate(player, relic, player.isSneaking() ? "ultimate" : "ability1");
+        activate(player, relic, "ability1");
     }
 
     private void activate(Player p, String relic, String slot) {

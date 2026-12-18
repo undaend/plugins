@@ -33,7 +33,7 @@ public final class RelicLore {
             : ChatColor.DARK_GRAY + "F - ABILITY II: " + ChatColor.GRAY + "Unlocks at Level 2");
         lines.add(ChatColor.GRAY + "Your relic works in either hand for right-click abilities.");
         lines.add(safeLevel >= 3
-            ? ChatColor.LIGHT_PURPLE + "SHIFT + F / SHIFT + RIGHT-CLICK - ULTIMATE: "
+            ? ChatColor.LIGHT_PURPLE + "SHIFT + F - ULTIMATE: "
                 + ChatColor.GRAY + ability(relic, 3) + ChatColor.DARK_GREEN + " [UNLOCKED]"
             : ChatColor.DARK_GRAY + "ULTIMATE: " + ChatColor.GRAY + "Unlocks at Level 3");
         if (safeLevel < safeMaxLevel) {
