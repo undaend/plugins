@@ -5,4 +5,4 @@ VEY NDRAL GEYSER SETUP
 3. Copy Veyndral-Bedrock-Resource-Pack.mcpack into Geyser's packs folder.
 4. Restart Geyser/server and test with a Bedrock client.
 
-These mappings match the plugin's base Java materials and item_model identifiers. The Bedrock pack currently uses one shared temporary gem icon for all ten relics; names remain distinct. Verify on your Geyser build before production use.
+The mappings define all ten Veyndral relics and point to ten distinct icons in the Bedrock pack. These mappings use the plugin's base Java materials and item_model identifiers. Verify on your Geyser build before production use.
